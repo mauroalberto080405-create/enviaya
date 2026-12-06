@@ -5,8 +5,19 @@
 **ES** · Sistema web interno para una empresa de courier **ficticia** de Lima: registra envíos, calcula su costo, los asigna a repartidores, guarda cada cambio de estado y permite que el cliente rastree su paquete con un código.
 **EN** · Internal web system for a **fictional** Lima courier company: register shipments, price them, assign couriers, audit every status change, and let customers track packages by code.
 
-> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo, captcha, vista móvil del repartidor, dashboard, guía en PDF con QR y avisos por correo al destinatario. Siguiente: capturas, video y despliegue.
-> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset, captcha, mobile courier view, dashboard, PDF shipping label with QR and status emails. Next: screenshots, video and deployment.
+> ✅ **Estado / Status:** funcional y probado (163 pruebas automatizadas + prueba del contenedor en CI). Rastreo público (web + API JSON), gestión de envíos con costo en vivo, vista móvil del repartidor, dashboard, guía en PDF con QR, avisos por correo, recuperación de contraseña, captcha y Docker.
+> Working and tested (163 automated tests + container smoke test in CI): public tracking (web + JSON API), shipment management with live pricing, mobile courier view, dashboard, PDF label with QR, status emails, password reset, captcha and Docker.
+
+## Capturas / Screenshots
+
+| | |
+|---|---|
+| ![Portada con rastreo](docs/capturas/01-portada.png) **Portada** con rastreo por código | ![Rastreo público](docs/capturas/02-rastreo.png) **Rastreo público**: progreso y línea de tiempo, sin datos personales |
+| ![Dashboard](docs/capturas/03-panel.png) **Dashboard** del operador | ![Dashboard en modo oscuro](docs/capturas/06-panel-oscuro.png) **Modo oscuro** |
+| ![Lista de envíos](docs/capturas/04-envios.png) **Envíos**: búsqueda, filtros y CSV | ![Detalle con QR](docs/capturas/05-detalle-qr.png) **Detalle**: historial, QR y guía en PDF |
+| ![Vista móvil del repartidor](docs/capturas/07-mis-entregas-movil.png) **Repartidor** en el celular | ![Guía en PDF](docs/capturas/08-guia-pdf.png) **Guía** de 10 × 15 cm ([PDF de ejemplo](docs/guia-ejemplo.pdf)) |
+
+Todas las capturas usan los datos ficticios de la demo. / All screenshots show fictional demo data.
 
 ## Stack
 
@@ -18,6 +29,7 @@
 | Correo | MailKit (SMTP, p. ej. Gmail) con cola en segundo plano (`BackgroundService` + `Channel`) |
 | Documentos | QuestPDF (guía en PDF, licencia Community) y QRCoder (QR en SVG) |
 | Pruebas | xUnit + SQLite en memoria + `WebApplicationFactory` · GitHub Actions |
+| Despliegue | Docker (imagen multi-etapa, usuario sin privilegios) + Docker Compose con SQL Server · health check en `/salud` |
 
 ## Arquitectura
 
@@ -86,6 +98,9 @@ tests/
 - **Captcha Cloudflare Turnstile** verificado en el servidor (si Cloudflare no responde, no deja pasar) en el login y en "olvidé mi contraseña".
 - Límite de 20 peticiones por minuto por IP en login y contraseñas; mensajes de Identity traducidos al español.
 - Si se configura `App:UrlPublica`, el enlace del correo usa esa URL y no la cabecera `Host`, para evitar el ataque *host header poisoning*.
+- Las claves de **Data Protection** (las que cifran la cookie de sesión y los tokens) se guardan en la base de datos: sobreviven a reinicios y a contenedores nuevos, así que desplegar no cierra la sesión de todos.
+- Con `DatosDemo:BloquearContrasenas = true` (activado en Docker), las cuentas de demo compartidas **no** pueden cambiar su contraseña ni pedir un enlace de restablecimiento: un visitante no puede dejar a los demás sin acceso.
+- Con `App:DetrasDeProxy = true` la app confía en `X-Forwarded-For` / `X-Forwarded-Proto` (necesario detrás de un balanceador que termina HTTPS, como Azure App Service en Linux); apagado por defecto para que nadie falsee su IP y evada el límite de peticiones.
 
 > **Decisión:** el traspaso pedía captcha también en el rastreo público. No lo puse ahí: el rastreo ya tiene límite por IP, no muestra datos personales y los enlaces directos (desde un correo o un QR) deben abrirse sin fricción. El captcha queda donde protege algo: credenciales y envío de correos.
 
@@ -133,8 +148,33 @@ Para Turnstile real, crea un widget en el panel de Cloudflare y guarda `Turnstil
 
 Los correos usan el dominio reservado `.example`; no corresponden a personas reales.
 
+### Con Docker (sin instalar .NET ni SQL Server)
+
+```bash
+cp .env.example .env        # y cambia las contraseñas de ese archivo
+docker compose up --build
+```
+
+Abre http://localhost:8080 (estado: http://localhost:8080/salud). Levanta SQL Server 2022 Express y la app en modo *Production* con los datos de demo; los secretos salen de `.env`, que está en `.gitignore`. El mismo `docker compose` se ejecuta en CI: espera a `/salud`, inicia sesión y descarga una guía en PDF para comprobar que todo funciona dentro del contenedor.
+
+## Despliegue / Deployment
+
+La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arrancar aplica las migraciones sola. Variables de entorno (en el panel del hosting, **nunca** en el repositorio):
+
+| Variable | Para qué |
+|---|---|
+| `ConnectionStrings__EnviaYa` | Cadena de conexión a SQL Server |
+| `App__UrlPublica` | URL pública, p. ej. `https://enviaya.tu-dominio` (QR y enlaces de los correos) |
+| `App__DetrasDeProxy` | `true` si un proxy termina HTTPS delante de la app (Azure App Service Linux, contenedores) |
+| `DatosDemo__Habilitar`, `DatosDemo__Contrasena`, `DatosDemo__BloquearContrasenas` | Cargar la demo y proteger sus cuentas |
+| `Turnstile__Habilitado`, `Turnstile__SiteKey`, `Turnstile__SecretKey` | Captcha real de Cloudflare |
+| `Correo__Modo`, `Correo__Remitente`, `Correo__Smtp__Usuario`, `Correo__Smtp__Contrasena` | Envío real de correos |
+
+Opciones gratuitas probables: **MonsterASP.NET** (hosting .NET con SQL Server; se publica con `dotnet publish` y Web Deploy/FTP) o **Azure App Service** con Azure SQL (planes gratuitos con límites). Revisa las condiciones vigentes de cada proveedor antes de elegir.
+
 ## Limitaciones conocidas / Known limitations
 
+- **No hay una instancia pública en línea** por ahora: la demo se ejecuta en local o con Docker. Si se publica, los visitantes comparten las cuentas de demo y pueden modificar los envíos ficticios (no las contraseñas).
 - Para que el QR y los correos apunten al dominio real hay que configurar `App:UrlPublica` al desplegar; sin ella se usa la URL de la petición (útil en local).
 - El destinatario no puede darse de baja de los avisos por correo (en un sistema real haría falta).
 - El dashboard no se actualiza solo: muestra el estado al cargar la página. Los gráficos necesitan acceso al CDN de jsDelivr; si no carga, las cifras y las tablas de datos siguen disponibles.
