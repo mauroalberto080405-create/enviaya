@@ -8,6 +8,11 @@
 > ✅ **Estado / Status:** funcional y probado (163 pruebas automatizadas + prueba del contenedor en CI). Rastreo público (web + API JSON), gestión de envíos con costo en vivo, vista móvil del repartidor, dashboard, guía en PDF con QR, avisos por correo, recuperación de contraseña, captcha y Docker.
 > Working and tested (163 automated tests + container smoke test in CI): public tracking (web + JSON API), shipment management with live pricing, mobile courier view, dashboard, PDF label with QR, status emails, password reset, captcha and Docker.
 
+### 🌐 Demo en vivo / Live demo: **[enviaya.runasp.net](https://enviaya.runasp.net)**
+
+Prueba el rastreo público con el código **`EY-2026-000001`** (o cualquiera hasta `EY-2026-000040`). Se despliega solo desde GitHub Actions en cada cambio que pasa el CI.
+Try public tracking with code **`EY-2026-000001`**. Auto-deployed by GitHub Actions on every change that passes CI.
+
 ## Capturas / Screenshots
 
 | | |
@@ -187,7 +192,7 @@ Alternativa: **Azure App Service** con Azure SQL (también tiene planes gratuito
 
 ## Limitaciones conocidas / Known limitations
 
-- **No hay una instancia pública en línea** por ahora: la demo se ejecuta en local o con Docker. Si se publica, los visitantes comparten las cuentas de demo y pueden modificar los envíos ficticios (no las contraseñas).
+- La demo en línea corre en el **plan gratuito** de MonsterASP (256 MB de RAM, servidor en Europa, sin respaldos automáticos): puede tardar unos segundos en la primera visita tras un rato sin uso. Los visitantes comparten las cuentas de demo y pueden modificar los envíos ficticios (no las contraseñas).
 - Para que el QR y los correos apunten al dominio real hay que configurar `App:UrlPublica` al desplegar; sin ella se usa la URL de la petición (útil en local).
 - El destinatario no puede darse de baja de los avisos por correo (en un sistema real haría falta).
 - El dashboard no se actualiza solo: muestra el estado al cargar la página. Los gráficos necesitan acceso al CDN de jsDelivr; si no carga, las cifras y las tablas de datos siguen disponibles.
