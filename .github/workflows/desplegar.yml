@@ -73,6 +73,11 @@ jobs:
                     Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
           if ($faltan) { Write-Error "Faltan secretos o variables: $($faltan -join ', ')"; exit 1 }
           if ($env:URL_PUBLICA -notmatch '^https://') { Write-Error 'URL_PUBLICA debe empezar con https://'; exit 1 }
+          # Misma política que Identity en la app: si no la cumple, el sitio no arranca (500.30) al crear las cuentas demo.
+          $demo = $env:DEMO_CONTRASENA
+          if ($demo.Length -lt 8 -or $demo -cnotmatch '[A-Z]' -or $demo -cnotmatch '[a-z]' -or $demo -notmatch '\d' -or $demo -notmatch '[^a-zA-Z0-9]') {
+            Write-Error 'DEMO_CONTRASENA debe tener 8+ caracteres, mayúscula, minúscula, número y símbolo (p. ej. # o !).'; exit 1
+          }
           if ($env:MONSTERASP_CONTRASENA -match ',') {
             Write-Error 'La contraseña de Web Deploy tiene una coma, que msdeploy no acepta: genera otra en el panel.'; exit 1
           }
