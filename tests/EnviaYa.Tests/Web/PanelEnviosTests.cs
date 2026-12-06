@@ -61,14 +61,14 @@ public sealed partial class PanelEnviosTests(FabricaWeb fabrica) : IClassFixture
     }
 
     [Fact]
-    public async Task Login_Operador_LlegaALaListaDeEnvios()
+    public async Task Login_Operador_LlegaAlPanel_YPuedeVerEnvios()
     {
         var cliente = NuevoCliente();
 
         var login = await LoginAsync(cliente, await fabrica.CrearEmpleadoAsync(RolesSistema.Operador), FabricaWeb.ContrasenaPrueba);
         var lista = await cliente.GetAsync("/Envios");
 
-        Assert.Equal("/Envios", Destino(login));
+        Assert.Equal("/Panel", Destino(login)); // los gestores aterrizan en el dashboard
         Assert.Equal(HttpStatusCode.OK, lista.StatusCode);
         Assert.Contains("Registrar envío", await lista.Content.ReadAsStringAsync());
     }
@@ -89,7 +89,7 @@ public sealed partial class PanelEnviosTests(FabricaWeb fabrica) : IClassFixture
 
         var respuesta = await LoginAsync(NuevoCliente(), email, FabricaWeb.ContrasenaPrueba, "https://sitio-malicioso.example/robar");
 
-        Assert.Equal("/Envios", Destino(respuesta)); // no hay "open redirect"
+        Assert.Equal("/Panel", Destino(respuesta)); // no hay "open redirect"
     }
 
     [Fact]

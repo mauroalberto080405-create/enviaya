@@ -1,0 +1,178 @@
+@model PanelViewModel
+@{
+    ViewData["Title"] = "Panel";
+    var r = Model.Resumen;
+}
+<div class="container-xl py-4 py-lg-5 panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <p class="eyebrow mb-1">Panel de operaciones · @Formato.Fecha(r.Hoy)</p>
+            <h1 class="h2 mb-0">Resumen del día</h1>
+        </div>
+        @* Filtro del periodo: una sola fila, encima de los gráficos. Es un GET, así que la URL se puede compartir. *@
+        <nav aria-label="Periodo de los gráficos">
+            <div class="btn-group" role="group">
+                @foreach (var d in EnviaYa.Core.Servicios.IPanelService.PeriodosDias)
+                {
+                    <a asp-action="Index" asp-route-dias="@d" class="btn btn-sm @(d == r.Dias ? "btn-primary" : "btn-outline-secondary")"
+                       aria-current="@(d == r.Dias ? "true" : null)">@d días</a>
+                }
+            </div>
+        </nav>
+    </div>
+
+    @* ---- Cifras del día: son números sueltos, así que van como tarjetas y no como gráfico ---- *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a class="tarjeta cifra d-block h-100" asp-controller="Envios" asp-action="Index"
+               asp-route-Desde="@r.Hoy.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                <span class="cifra-etiqueta"><i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i>Registrados hoy</span>
+                <span class="cifra-valor">@r.RegistradosHoy</span>
+                <span class="cifra-nota">@Model.VariacionRegistros</span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a class="tarjeta cifra d-block h-100" asp-controller="Envios" asp-action="Index" asp-route-Estado="@EstadoEnvio.EnReparto">
+                <span class="cifra-etiqueta"><i class="bi bi-truck me-1" aria-hidden="true"></i>En reparto</span>
+                <span class="cifra-valor">@r.EnReparto</span>
+                <span class="cifra-nota">En la calle ahora</span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="tarjeta cifra h-100">
+                <span class="cifra-etiqueta"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Entregados hoy</span>
+                <span class="cifra-valor">@r.EntregadosHoy</span>
+                <span class="cifra-nota">Con nombre de quien recibió</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a class="tarjeta cifra d-block h-100 @(r.IncidenciasAbiertas > 0 ? "cifra-alerta" : null)"
+               asp-controller="Envios" asp-action="Index" asp-route-Estado="@EstadoEnvio.Incidencia">
+                <span class="cifra-etiqueta"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Incidencias abiertas</span>
+                <span class="cifra-valor">@r.IncidenciasAbiertas</span>
+                <span class="cifra-nota">@(r.IncidenciasAbiertas > 0 ? "Requieren seguimiento" : "Todo en orden")</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <section class="col-lg-8" aria-labelledby="g-dias">
+            <div class="tarjeta p-3 p-lg-4 h-100">
+                <h2 id="g-dias" class="h6 mb-1">Envíos por día</h2>
+                <p class="small texto-suave mb-3">Registrados y entregados en los últimos @r.Dias días (hora de Lima).</p>
+                <div class="grafico grafico-alto">
+                    <canvas id="grafico-dias" role="img" aria-label="Gráfico de líneas: envíos registrados y entregados por día. Los datos están en la tabla de abajo."></canvas>
+                </div>
+                <details class="mt-2 small">
+                    <summary>Ver datos en tabla</summary>
+                    <div class="table-responsive mt-2">
+                        <table class="table table-sm tabla-ey mb-0">
+                            <thead><tr><th scope="col">Día</th><th scope="col" class="text-end">Registrados</th><th scope="col" class="text-end">Entregados</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in r.PorDia)
+                                {
+                                    <tr><th scope="row" class="fw-normal">@PanelViewModel.DiaCorto(p.Fecha)</th><td class="text-end">@p.Registrados</td><td class="text-end">@p.Entregados</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <section class="col-lg-4" aria-labelledby="g-estados">
+            <div class="tarjeta p-3 p-lg-4 h-100">
+                <h2 id="g-estados" class="h6 mb-1">Envíos por estado</h2>
+                <p class="small texto-suave mb-3">Situación actual de todos los envíos vigentes.</p>
+                <div class="grafico grafico-alto">
+                    <canvas id="grafico-estados" role="img" aria-label="Gráfico de barras: cantidad de envíos en cada estado. Los datos están en la tabla de abajo."></canvas>
+                </div>
+                <details class="mt-2 small">
+                    <summary>Ver datos en tabla</summary>
+                    <table class="table table-sm tabla-ey mt-2 mb-0">
+                        <thead><tr><th scope="col">Estado</th><th scope="col" class="text-end">Envíos</th></tr></thead>
+                        <tbody>
+                            @foreach (var e in r.PorEstado)
+                            {
+                                <tr><th scope="row" class="fw-normal">@e.Estado.Texto()</th><td class="text-end">@e.Cantidad</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            </div>
+        </section>
+    </div>
+
+    <div class="row g-3">
+        <section class="col-lg-4" aria-labelledby="g-zonas">
+            <div class="tarjeta p-3 p-lg-4 h-100">
+                <h2 id="g-zonas" class="h6 mb-1">Envíos por zona</h2>
+                <p class="small texto-suave mb-3">Registrados en los últimos @r.Dias días, por zona de destino.</p>
+                <div class="grafico">
+                    <canvas id="grafico-zonas" role="img" aria-label="Gráfico de barras: envíos registrados por zona de destino. Los datos están en la tabla de abajo."></canvas>
+                </div>
+                <details class="mt-2 small">
+                    <summary>Ver datos en tabla</summary>
+                    <table class="table table-sm tabla-ey mt-2 mb-0">
+                        <thead><tr><th scope="col">Zona</th><th scope="col" class="text-end">Envíos</th></tr></thead>
+                        <tbody>
+                            @foreach (var z in r.PorZona)
+                            {
+                                <tr><th scope="row" class="fw-normal">@z.Zona.Texto()</th><td class="text-end">@z.Cantidad</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            </div>
+        </section>
+
+        <section class="col-lg-8" aria-labelledby="t-repartidores">
+            <div class="tarjeta p-3 p-lg-4 h-100">
+                <h2 id="t-repartidores" class="h6 mb-1">Carga de repartidores</h2>
+                <p class="small texto-suave mb-3">Repartidores activos y su trabajo en curso.</p>
+                @if (r.Repartidores.Count == 0)
+                {
+                    <p class="texto-suave mb-0">No hay repartidores activos.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table tabla-ey align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Repartidor</th>
+                                    <th scope="col" class="text-end">En reparto</th>
+                                    <th scope="col" class="text-end">Pendientes</th>
+                                    <th scope="col" class="text-end">Entregados hoy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in r.Repartidores)
+                                {
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">
+                                            <a asp-controller="Envios" asp-action="Index" asp-route-RepartidorId="@c.Id">@c.Nombre</a>
+                                        </th>
+                                        <td class="text-end">@c.EnReparto</td>
+                                        <td class="text-end">@c.Pendientes</td>
+                                        <td class="text-end">@c.EntregadosHoy</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@* Datos para los gráficos: JSON inerte (no se ejecuta), lo lee panel.js. *@
+<script type="application/json" id="datos-panel">@Html.Raw(Model.DatosGraficosJson)</script>
+
+@section Scripts {
+    @* Versión fija + SRI: si el archivo del CDN cambiara, el navegador no lo ejecuta. *@
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"
+            integrity="sha256-KBLLiCX9xXRp6y97sFXpQpJE5ZmSBRHuR36ChJm2Mss=" crossorigin="anonymous"></script>
+    <script src="~/js/panel.js" asp-append-version="true"></script>
+}

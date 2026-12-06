@@ -1,5 +1,7 @@
 using EnviaYa.Core.Comun;
 using EnviaYa.Core.Entidades;
+using EnviaYa.Core.Enums;
+using EnviaYa.Core.Modelos;
 using EnviaYa.Core.Servicios;
 using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Tests.Servicios;
@@ -65,6 +67,39 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
             BaseDatosPrueba.DatosValidos(), new UsuarioActual(operador.Id, [RolesSistema.Operador]));
         Assert.True(resultado.Exito, resultado.Error);
         return resultado.Valor!.Codigo;
+    }
+
+    /// <summary>
+    /// Registra un envío, lo asigna al repartidor y lo lleva hasta <paramref name="estado"/>
+    /// (Recogido, EnTransito o EnReparto) usando el servicio real. Devuelve id y código.
+    /// </summary>
+    public async Task<(int Id, string Codigo)> CrearEnvioAsignadoAsync(string emailRepartidor, EstadoEnvio estado = EstadoEnvio.EnReparto)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<EnviaYaDbContext>();
+        var operador = new Usuario { UserName = $"op-{Guid.NewGuid():N}@enviaya.example", NombreCompleto = "Operador de prueba", Activo = true };
+        db.Users.Add(operador);
+        await db.SaveChangesAsync();
+        var gestor = new UsuarioActual(operador.Id, [RolesSistema.Operador]);
+        var repartidorId = (await db.Users.SingleAsync(u => u.Email == emailRepartidor)).Id;
+
+        var envios = scope.ServiceProvider.GetRequiredService<IEnvioService>();
+        var envio = (await envios.CrearAsync(BaseDatosPrueba.DatosValidos(), gestor)).Valor!;
+        Assert.True((await envios.CambiarEstadoAsync(envio.Id, new CambioEstado(EstadoEnvio.Recogido), gestor)).Exito);
+        Assert.True((await envios.AsignarRepartidorAsync(envio.Id, repartidorId, gestor)).Exito);
+        foreach (var siguiente in new[] { EstadoEnvio.EnTransito, EstadoEnvio.EnReparto }.Where(e => e <= estado))
+        {
+            Assert.True((await envios.CambiarEstadoAsync(envio.Id, new CambioEstado(siguiente), gestor)).Exito);
+        }
+        return (envio.Id, envio.Codigo);
+    }
+
+    /// <summary>Lee el envío directo de la base, para comprobar lo que dejó un POST.</summary>
+    public async Task<Envio> LeerEnvioAsync(int id)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<EnviaYaDbContext>();
+        return await db.Envios.AsNoTracking().Include(e => e.Eventos).SingleAsync(e => e.Id == id);
     }
 
     public const string ContrasenaPrueba = "Prueba#2026";

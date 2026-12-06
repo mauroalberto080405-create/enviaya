@@ -39,7 +39,7 @@ public class CuentaController(
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirigirTrasLogin(returnUrl, gestiona: User.IsInRole(RolesSistema.Admin) || User.IsInRole(RolesSistema.Operador));
+            return RedirigirTrasLogin(returnUrl, User.ComoUsuarioActual());
         }
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -77,7 +77,7 @@ public class CuentaController(
         }
 
         var roles = await usuarios.GetRolesAsync(usuario);
-        return RedirigirTrasLogin(modelo.ReturnUrl, gestiona: roles.Contains(RolesSistema.Admin) || roles.Contains(RolesSistema.Operador));
+        return RedirigirTrasLogin(modelo.ReturnUrl, new UsuarioActual(usuario.Id, roles.ToList()));
     }
 
     [HttpPost]
@@ -222,7 +222,7 @@ public class CuentaController(
         logger.LogInformation("Contraseña cambiada por {UsuarioId}.", usuario.Id);
 
         TempData[Avisos.Exito] = "Tu contraseña se actualizó.";
-        return User.ComoUsuarioActual().PuedeGestionar ? RedirectToAction("Index", "Envios") : RedirectToAction("Index", "Home");
+        return Inicio(User.ComoUsuarioActual());
     }
 
     [HttpGet]
@@ -282,7 +282,7 @@ public class CuentaController(
     /// <summary>La página lleva el token en la URL: que no quede guardada en caché.</summary>
     private void NoGuardarEnCache() => Response.Headers.CacheControl = "no-store";
 
-    private IActionResult RedirigirTrasLogin(string? returnUrl, bool gestiona)
+    private IActionResult RedirigirTrasLogin(string? returnUrl, UsuarioActual usuario)
     {
         // Url.IsLocalUrl evita el "open redirect": que un enlace de phishing use
         // nuestro login para mandar al usuario a un sitio externo.
@@ -290,7 +290,13 @@ public class CuentaController(
         {
             return LocalRedirect(returnUrl);
         }
-        // La vista móvil del repartidor llega en la Fase 6; por ahora va al inicio.
-        return gestiona ? RedirectToAction("Index", "Envios") : RedirectToAction("Index", "Home");
+        return Inicio(usuario);
+    }
+
+    /// <summary>Pantalla de trabajo de cada rol: el panel para gestores, sus entregas para el repartidor.</summary>
+    private RedirectToActionResult Inicio(UsuarioActual usuario)
+    {
+        if (usuario.PuedeGestionar) return RedirectToAction("Index", "Panel");
+        return usuario.EsRepartidor ? RedirectToAction("Index", "MisEntregas") : RedirectToAction("Index", "Home");
     }
 }

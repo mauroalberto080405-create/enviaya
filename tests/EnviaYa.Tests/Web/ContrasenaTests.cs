@@ -80,7 +80,7 @@ public sealed partial class ContrasenaTests(FabricaWeb fabrica) : IClassFixture<
 
         Assert.Equal(HttpStatusCode.Redirect, restablecido.StatusCode);
         Assert.Equal("/Cuenta/Login", restablecido.Headers.Location?.OriginalString);
-        Assert.Equal("/Envios", (await LoginAsync(NuevoCliente(fabrica), email, Nueva)).Headers.Location?.OriginalString);
+        Assert.Equal("/Panel", (await LoginAsync(NuevoCliente(fabrica), email, Nueva)).Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NuevoCliente(fabrica), email, FabricaWeb.ContrasenaPrueba)).StatusCode);
         await fabrica.Buzon.EsperarAsync(email, "Tu contraseña de EnvíaYa cambió"); // aviso de seguridad
     }

@@ -5,8 +5,8 @@
 **ES** · Sistema web interno para una empresa de courier **ficticia** de Lima: registra envíos, calcula su costo, los asigna a repartidores, guarda cada cambio de estado y permite que el cliente rastree su paquete con un código.
 **EN** · Internal web system for a **fictional** Lima courier company: register shipments, price them, assign couriers, audit every status change, and let customers track packages by code.
 
-> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo y captcha. Siguiente: vista del repartidor y dashboard.
-> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset and captcha. Next: courier view and dashboard.
+> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo, captcha, vista móvil del repartidor y dashboard. Siguiente: guía en PDF con QR y avisos por correo.
+> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset, captcha, mobile courier view and dashboard. Next: PDF label with QR and status emails.
 
 ## Stack
 
@@ -55,6 +55,19 @@ tests/
 - `/Envios/Crear` y `/Envios/Editar/{id}`: formulario con validación en cliente y servidor (DataAnnotations) y **costo en vivo** con `fetch` a `GET /api/tarifas/calcular` (debounce y `AbortController`). El costo definitivo siempre lo recalcula el servidor.
 - `/Envios/Detalle/{id}`: datos completos, línea de tiempo con quién hizo cada cambio, cambio de estado, asignación de repartidor y anulación (solo Admin, con confirmación).
 - Login con ASP.NET Core Identity, bloqueo tras 5 intentos, protección contra *open redirect* y token anti-CSRF obligatorio en todos los `POST` (filtro global).
+
+### Dashboard (Admin y Operador)
+
+- `/Panel` es la pantalla de inicio de los gestores: cuatro cifras del día (registrados hoy contra ayer, en reparto, entregados hoy e incidencias abiertas), cada una enlazada a la lista de envíos ya filtrada.
+- Gráficos con **Chart.js** (versión fija desde CDN con *Subresource Integrity*): envíos registrados y entregados por día (7, 14 o 30 días), envíos por estado y por zona. Debajo, la carga de trabajo de cada repartidor activo.
+- Los conteos se hacen en SQL (`COUNT` / `GROUP BY`). La agrupación por día se hace en memoria porque el "día" es el de **Lima** y la base guarda UTC: un envío de las 23:00 cuenta para ese día y no para el siguiente.
+- Accesibilidad: cada gráfico tiene su **tabla de datos** desplegable, las series se nombran con leyenda y etiqueta al final de la línea (no solo con color), paleta validada para daltonismo en modo claro y oscuro, y sin animaciones si el sistema pide movimiento reducido.
+
+### Vista del repartidor (móvil)
+
+- `/MisEntregas` es la pantalla de inicio del repartidor: sus envíos en reparto, pendientes y entregados hoy, con botones grandes para **llamar** al destinatario y abrir la dirección en el **mapa**.
+- Puede salir a reparto, marcar **Entregado** (pide el nombre de quien recibe) o reportar una **Incidencia** con un motivo de lista y un detalle opcional. Los formularios usan `<details>`, así que funcionan sin JavaScript.
+- Solo ve y modifica **sus** envíos: si envía a mano el id de otro, recibe 404 (no se revela que existe).
 
 ### Cuentas y seguridad
 
@@ -113,7 +126,9 @@ Los correos usan el dominio reservado `.example`; no corresponden a personas rea
 
 ## Limitaciones conocidas / Known limitations
 
-- Aún faltan: vista móvil del repartidor y dashboard (fases siguientes). Por ahora un repartidor que inicia sesión vuelve a la portada.
+- Aún faltan la guía en PDF con QR y los avisos por correo al cambiar de estado (fase siguiente).
+- El dashboard no se actualiza solo: muestra el estado al cargar la página. Los gráficos necesitan acceso al CDN de jsDelivr; si no carga, las cifras y las tablas de datos siguen disponibles.
+- La vista del repartidor no funciona sin conexión (no es una PWA) y no guarda foto ni firma de la entrega, solo el nombre de quien recibe.
 - Si se desactiva a un empleado con la sesión abierta, su cookie sigue siendo válida hasta la siguiente validación del *security stamp* (5 min).
 - La cola de correos vive en memoria: si la app se reinicia, se pierden los correos aún no enviados (en producción iría en una tabla o un servicio de colas).
 - Sin control de concurrencia optimista: si dos operadores editan el mismo envío a la vez, gana el último en guardar.

@@ -1,0 +1,58 @@
+@model MisEntregasViewModel
+@{
+    ViewData["Title"] = "Mis entregas";
+}
+<div class="container py-4 mis-entregas">
+    <header class="mb-4">
+        <p class="eyebrow mb-1">@Formato.Fecha(Model.Hoy)</p>
+        <h1 class="h3 mb-3">Hola, @User.NombreVisible()</h1>
+        <div class="d-flex flex-wrap gap-2" role="list" aria-label="Resumen del día">
+            <span class="contador contador-reparto" role="listitem"><strong>@Model.EnReparto.Count</strong> en reparto</span>
+            <span class="contador" role="listitem"><strong>@Model.Pendientes.Count</strong> @(Model.Pendientes.Count == 1 ? "pendiente" : "pendientes")</span>
+            <span class="contador contador-hecho" role="listitem"><strong>@Model.EntregadasHoy.Count</strong> @(Model.EntregadasHoy.Count == 1 ? "entregado" : "entregados") hoy</span>
+        </div>
+    </header>
+
+    @if (Model.SinTrabajo)
+    {
+        <div class="tarjeta vacio mb-4">
+            <partial name="_IlustracionVacio" />
+            <h2 class="h5">No tienes entregas pendientes</h2>
+            <p class="texto-suave mb-3">Cuando operaciones te asigne envíos aparecerán aquí.</p>
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar</a>
+        </div>
+    }
+
+    @if (Model.EnReparto.Count > 0)
+    {
+        <section class="mb-4" aria-labelledby="t-reparto">
+            <h2 id="t-reparto" class="h6 seccion-entregas"><i class="bi bi-truck me-1" aria-hidden="true"></i>En reparto ahora</h2>
+            @foreach (var t in Model.EnReparto)
+            {
+                <partial name="_TarjetaEntrega" model="(t, Model.Hoy)" />
+            }
+        </section>
+    }
+
+    @if (Model.Pendientes.Count > 0)
+    {
+        <section class="mb-4" aria-labelledby="t-pendientes">
+            <h2 id="t-pendientes" class="h6 seccion-entregas"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Pendientes</h2>
+            @foreach (var t in Model.Pendientes)
+            {
+                <partial name="_TarjetaEntrega" model="(t, Model.Hoy)" />
+            }
+        </section>
+    }
+
+    @if (Model.EntregadasHoy.Count > 0)
+    {
+        <section class="mb-4" aria-labelledby="t-hechos">
+            <h2 id="t-hechos" class="h6 seccion-entregas"><i class="bi bi-check2-all me-1" aria-hidden="true"></i>Entregados hoy</h2>
+            @foreach (var t in Model.EntregadasHoy)
+            {
+                <partial name="_TarjetaEntrega" model="(t, Model.Hoy)" />
+            }
+        </section>
+    }
+</div>

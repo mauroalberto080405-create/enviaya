@@ -411,3 +411,36 @@ h1, h2, h3, h4, .titulo {
     .progreso li span.etiqueta { display: none; }
     .buscador .btn { padding-inline: 1rem; }
 }
+
+/* ---------------- Vista del repartidor (/MisEntregas): pensada para usarse con una mano ---------------- */
+.mis-entregas { max-width: 640px; }
+.contador {
+    display: inline-flex; align-items: baseline; gap: .35rem;
+    padding: .35rem .8rem; border-radius: 999px;
+    background: var(--ey-azul-suave); font-size: .9rem;
+}
+.contador strong { font-size: 1.1rem; }
+.contador-reparto strong { color: var(--ey-naranja); }
+.contador-hecho strong { color: var(--ey-exito); }
+.seccion-entregas { text-transform: uppercase; letter-spacing: .04em; color: var(--ey-texto-suave); margin-bottom: .75rem; }
+.tarjeta-entrega { scroll-margin-top: 5rem; } /* el ancla #envio-N no queda tapada por la barra fija */
+.tarjeta-entrega.atrasada { border-left: 4px solid var(--ey-peligro); }
+.tarjeta-entrega:target { outline: 2px solid var(--ey-naranja); outline-offset: 2px; }
+.nota-entrega { background: var(--ey-azul-suave); border-radius: .5rem; padding: .4rem .6rem; }
+.acciones-entrega .btn-lg { min-height: 3.25rem; } /* objetivo táctil grande */
+.accion > summary { list-style: none; }
+.accion > summary::-webkit-details-marker { display: none; }
+.accion[open] > summary { opacity: .85; }
+
+/* ---------------- Panel (/Panel) ---------------- */
+.cifra { padding: 1.1rem 1.25rem; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+a.cifra:hover { border-color: var(--ey-naranja); transform: translateY(-1px); }
+.cifra-etiqueta { display: block; font-size: .85rem; color: var(--ey-texto-suave); }
+.cifra-valor { display: block; font-family: var(--ey-fuente-titulos); font-size: 2.25rem; font-weight: 700; line-height: 1.15; margin-block: .2rem; }
+.cifra-nota { display: block; font-size: .8rem; color: var(--ey-texto-suave); }
+.cifra-alerta { border-left: 4px solid var(--ey-peligro); }
+.cifra-alerta .cifra-etiqueta i { color: var(--ey-peligro); }
+.grafico { position: relative; height: 220px; }
+.grafico-alto { height: 280px; }
+.panel details > summary { cursor: pointer; color: var(--ey-texto-suave); }
+@media (prefers-reduced-motion: reduce) { a.cifra:hover { transform: none; } }

@@ -1,5 +1,6 @@
 @{
     var esGestor = User.IsInRole(RolesSistema.Admin) || User.IsInRole(RolesSistema.Operador);
+    var esRepartidor = User.IsInRole(RolesSistema.Repartidor);
 }
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="light">
@@ -49,7 +50,12 @@
                                 <li><span class="dropdown-item-text small texto-suave">@string.Join(" · ", RolesSistema.Todos.Where(User.IsInRole))</span></li>
                                 @if (esGestor)
                                 {
+                                    <li><a class="dropdown-item" asp-controller="Panel" asp-action="Index"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Panel</a></li>
                                     <li><a class="dropdown-item" asp-controller="Envios" asp-action="Index"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Envíos</a></li>
+                                }
+                                @if (esRepartidor)
+                                {
+                                    <li><a class="dropdown-item" asp-controller="MisEntregas" asp-action="Index"><i class="bi bi-truck me-2" aria-hidden="true"></i>Mis entregas</a></li>
                                 }
                                 <li><a class="dropdown-item" asp-controller="Cuenta" asp-action="CambiarContrasena"><i class="bi bi-key me-2" aria-hidden="true"></i>Cambiar contraseña</a></li>
                                 <li><hr class="dropdown-divider" /></li>
@@ -79,7 +85,12 @@
                     <ul class="navbar-nav ms-auto me-lg-3 gap-lg-2">
                         @if (esGestor)
                         {
+                            <li class="nav-item"><a class="nav-link fw-semibold" asp-controller="Panel" asp-action="Index"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Panel</a></li>
                             <li class="nav-item"><a class="nav-link fw-semibold" asp-controller="Envios" asp-action="Index"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>Envíos</a></li>
+                        }
+                        @if (esRepartidor)
+                        {
+                            <li class="nav-item"><a class="nav-link fw-semibold" asp-controller="MisEntregas" asp-action="Index"><i class="bi bi-truck me-1" aria-hidden="true"></i>Mis entregas</a></li>
                         }
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#servicios">Servicios</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#como-funciona">Cómo funciona</a></li>

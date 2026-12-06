@@ -1,0 +1,109 @@
+@model (EntregaTarjeta T, DateOnly Hoy)
+@{
+    var t = Model.T;
+    var atrasada = t.Atrasada(Model.Hoy);
+}
+<article id="envio-@t.Id" class="tarjeta tarjeta-entrega p-3 mb-3 @(atrasada ? "atrasada" : null)" aria-labelledby="dest-@t.Id">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="codigo small fw-semibold">
+            @t.Codigo
+            @if (t.Servicio == TipoServicio.Express)
+            {
+                <span class="badge text-bg-warning ms-1"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Express</span>
+            }
+        </span>
+        <partial name="_EstadoBadge" model="t.Estado" />
+    </div>
+
+    <h3 id="dest-@t.Id" class="h5 mb-1">@t.Destinatario</h3>
+    <p class="mb-2">
+        <i class="bi bi-geo-alt me-1 texto-suave" aria-hidden="true"></i>@t.Direccion<span class="texto-suave">, @t.Distrito</span>
+    </p>
+    @if (!string.IsNullOrWhiteSpace(t.Observaciones))
+    {
+        <p class="small mb-2 nota-entrega"><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>@t.Observaciones</p>
+    }
+    <p class="small texto-suave mb-3">
+        @t.PesoKg.ToString("0.0", CultureInfo.InvariantCulture) kg ·
+        @if (t.Estado == EstadoEnvio.Entregado)
+        {
+            <span>Recibió <strong>@t.RecibidoPor</strong>@(t.FechaEntrega is { } f ? $" · {HoraLima.DesdeUtc(f):HH:mm}" : "")</span>
+        }
+        else if (atrasada)
+        {
+            <span class="text-danger fw-semibold"><i class="bi bi-alarm me-1" aria-hidden="true"></i>Atrasado: debía llegar el @Formato.FechaCorta(t.EntregaEstimada)</span>
+        }
+        else
+        {
+            <span>Entrega estimada: @Formato.FechaCorta(t.EntregaEstimada)</span>
+        }
+    </p>
+
+    @if (t.Estado != EstadoEnvio.Entregado)
+    {
+        <div class="d-flex gap-2 mb-3">
+            <a href="@t.EnlaceTelefono" class="btn btn-outline-secondary flex-fill"><i class="bi bi-telephone me-1" aria-hidden="true"></i>Llamar</a>
+            <a href="@t.EnlaceMapa" class="btn btn-outline-secondary flex-fill" target="_blank" rel="noopener noreferrer">
+                <i class="bi bi-map me-1" aria-hidden="true"></i>Mapa<span class="visually-hidden"> (se abre en otra pestaña)</span>
+            </a>
+        </div>
+    }
+
+    @if (t.Acciones.Count > 0)
+    {
+        <div class="acciones-entrega d-grid gap-2">
+            @if (t.Acciones.Contains(EstadoEnvio.EnReparto))
+            {
+                <form asp-action="Marcar" method="post">
+                    <input type="hidden" name="Id" value="@t.Id" />
+                    <input type="hidden" name="Estado" value="@EstadoEnvio.EnReparto" />
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-truck me-2" aria-hidden="true"></i>@(t.Estado == EstadoEnvio.Incidencia ? "Reintentar entrega" : "Salir a reparto")
+                    </button>
+                </form>
+            }
+
+            @* <details> abre el formulario sin JavaScript: funciona aunque el celular tenga mala señal. *@
+            @if (t.Acciones.Contains(EstadoEnvio.Entregado))
+            {
+                <details class="accion">
+                    <summary class="btn btn-success btn-lg w-100"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>Entregado</summary>
+                    <form asp-action="Marcar" method="post" class="pt-3">
+                        <input type="hidden" name="Id" value="@t.Id" />
+                        <input type="hidden" name="Estado" value="@EstadoEnvio.Entregado" />
+                        <label for="recibido-@t.Id" class="form-label">¿Quién recibe el paquete?</label>
+                        <input id="recibido-@t.Id" name="RecibidoPor" value="@t.Destinatario" class="form-control form-control-lg mb-1"
+                               required maxlength="100" autocomplete="off" />
+                        <p class="form-text mt-0 mb-2">Cámbialo si lo recibe otra persona (familiar, portería…).</p>
+                        <button type="submit" class="btn btn-success w-100">Confirmar entrega</button>
+                    </form>
+                </details>
+            }
+
+            @if (t.Acciones.Contains(EstadoEnvio.Incidencia))
+            {
+                <details class="accion">
+                    <summary class="btn btn-outline-danger w-100"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>Reportar incidencia</summary>
+                    <form asp-action="Marcar" method="post" class="pt-3">
+                        <input type="hidden" name="Id" value="@t.Id" />
+                        <input type="hidden" name="Estado" value="@EstadoEnvio.Incidencia" />
+                        <fieldset class="mb-2">
+                            <legend class="form-label fs-6">Motivo</legend>
+                            @for (var i = 0; i < MisEntregasViewModel.MotivosIncidencia.Length; i++)
+                            {
+                                var motivo = MisEntregasViewModel.MotivosIncidencia[i];
+                                <div class="form-check py-1">
+                                    <input class="form-check-input" type="radio" name="Motivo" id="motivo-@t.Id-@i" value="@motivo" required checked="@(i == 0)" />
+                                    <label class="form-check-label" for="motivo-@t.Id-@i">@motivo</label>
+                                </div>
+                            }
+                        </fieldset>
+                        <label for="detalle-@t.Id" class="form-label">Detalle <span class="texto-suave">(opcional)</span></label>
+                        <textarea id="detalle-@t.Id" name="Detalle" class="form-control mb-2" rows="2" maxlength="200"></textarea>
+                        <button type="submit" class="btn btn-danger w-100">Registrar incidencia</button>
+                    </form>
+                </details>
+            }
+        </div>
+    }
+</article>

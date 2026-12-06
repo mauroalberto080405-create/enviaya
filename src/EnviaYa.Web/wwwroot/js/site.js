@@ -18,6 +18,7 @@
         raiz.setAttribute('data-bs-theme', nuevo);
         localStorage.setItem('ey-tema', nuevo);
         pintarBoton();
+        document.dispatchEvent(new Event('ey:tema')); // p. ej. los gráficos del panel se redibujan
     });
     pintarBoton();
 
