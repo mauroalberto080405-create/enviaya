@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Correos guardados en modo "Carpeta" (desarrollo)
 **/App_Data/
+
+# Configuración de producción con secretos: solo vive en el servidor (ver docs/monsterasp)
+appsettings.Production.json
+publicar/

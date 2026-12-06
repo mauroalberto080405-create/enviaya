@@ -159,7 +159,7 @@ Abre http://localhost:8080 (estado: http://localhost:8080/salud). Levanta SQL Se
 
 ## Despliegue / Deployment
 
-La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arrancar aplica las migraciones sola. Variables de entorno (en el panel del hosting, **nunca** en el repositorio):
+La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arrancar aplica las migraciones sola. Configuración (como variables de entorno o en un `appsettings.Production.json` que solo existe en el servidor, **nunca** en el repositorio):
 
 | Variable | Para qué |
 |---|---|
@@ -170,7 +170,20 @@ La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arra
 | `Turnstile__Habilitado`, `Turnstile__SiteKey`, `Turnstile__SecretKey` | Captcha real de Cloudflare |
 | `Correo__Modo`, `Correo__Remitente`, `Correo__Smtp__Usuario`, `Correo__Smtp__Contrasena` | Envío real de correos |
 
-Opciones gratuitas probables: **MonsterASP.NET** (hosting .NET con SQL Server; se publica con `dotnet publish` y Web Deploy/FTP) o **Azure App Service** con Azure SQL (planes gratuitos con límites). Revisa las condiciones vigentes de cada proveedor antes de elegir.
+### MonsterASP.NET (gratis, IIS + SQL Server)
+
+1. En el panel de MonsterASP crea el **sitio** (subdominio `*.runasp.net`) y una **base SQL Server**; copia la cadena de conexión que te muestra.
+2. Publica solo para Windows x64 (52 MB en vez de 186 MB, porque QuestPDF trae librerías nativas para cada sistema):
+   ```bash
+   dotnet publish src/EnviaYa.Web -c Release -r win-x64 --self-contained false -o publicar
+   ```
+3. Copia [`docs/monsterasp/appsettings.Production.ejemplo.json`](docs/monsterasp/appsettings.Production.ejemplo.json) como `publicar/appsettings.Production.json` y rellénalo. Ese archivo está en `.gitignore`: los secretos solo viven en el servidor.
+4. Sube el contenido de `publicar/` con el perfil de **Web Deploy** que se descarga del panel (Visual Studio → Publicar → Importar perfil) o por **FTP**. Al actualizar por FTP, sube primero un `app_offline.htm` para que IIS suelte los `.dll`, y bórralo al terminar.
+5. Abre `https://tu-sitio.runasp.net/salud`: debe decir `Healthy`. La primera vez la app crea las tablas y carga la demo.
+
+IIS entrega el esquema y la IP reales a la app, así que aquí **no** hace falta `App:DetrasDeProxy`. Sin `Correo:Modo = Smtp` los correos se guardan como archivos en `App_Data` en lugar de enviarse.
+
+Alternativa: **Azure App Service** con Azure SQL (también tiene planes gratuitos con límites; en Linux sí necesita `App__DetrasDeProxy=true`).
 
 ## Limitaciones conocidas / Known limitations
 
