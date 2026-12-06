@@ -174,7 +174,7 @@ La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arra
 
 El workflow [`desplegar.yml`](.github/workflows/desplegar.yml) publica en MonsterASP **cada `push` a `main` que pasa el CI**:
 
-1. compila para Windows x64 (52 MB en vez de 186 MB, porque QuestPDF trae librerías nativas para cada sistema);
+1. compila para Windows de **32 bits** (`win-x86`): el plan gratis corre la app en un proceso IIS x86, y publicar solo para esa plataforma deja 51 MB en vez de 186 MB;
 2. arma `appsettings.Production.json` con los **secretos de GitHub** (nunca se guarda en el repositorio);
 3. sube la app con **Web Deploy**, con una página de mantenimiento mientras copia los archivos;
 4. comprueba que `/salud` responda `Healthy`; si no, el despliegue queda en rojo.

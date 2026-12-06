@@ -23,6 +23,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      registro_arranque:
+        description: 'Guardar el registro de arranque en logs/ (solo para diagnosticar; desactívalo luego)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -72,8 +77,24 @@ jobs:
             Write-Error 'La contraseña de Web Deploy tiene una coma, que msdeploy no acepta: genera otra en el panel.'; exit 1
           }
 
-      - name: Publicar (win-x64)
-        run: dotnet publish src/EnviaYa.Web -c Release -r win-x64 --self-contained false -o publicar
+      # El plan gratis de MonsterASP corre la app en un proceso IIS de 32 bits (".NET … [x86]" en el panel).
+      # Con win-x64 hasta EnviaYa.Web.dll queda marcado como de 64 bits y IIS no lo carga (error 500.30).
+      # win-x86 trae además las librerías nativas de 32 bits de SQL Server (SNI) y de QuestPDF (Skia).
+      - name: Publicar (win-x86)
+        run: dotnet publish src/EnviaYa.Web -c Release -r win-x86 --self-contained false -o publicar
+
+      # Opcional, solo al lanzarlo a mano: ASP.NET Core escribe la salida de arranque en logs/stdout_*.log
+      # (visible en el administrador de archivos del panel). El siguiente despliegue normal lo vuelve a apagar.
+      - name: Activar registro de arranque
+        if: ${{ inputs.registro_arranque }}
+        shell: pwsh
+        run: |
+          $ruta = 'publicar/web.config'
+          (Get-Content $ruta -Raw) -replace 'stdoutLogEnabled="false"', 'stdoutLogEnabled="true"' | Set-Content $ruta -Encoding utf8
+          if (-not (Select-String -Path $ruta -Pattern 'stdoutLogEnabled="true"' -Quiet)) { Write-Error 'No se pudo activar stdoutLogEnabled'; exit 1 }
+          New-Item -ItemType Directory -Force publicar/logs | Out-Null
+          Set-Content publicar/logs/LEEME.txt 'Registros de arranque de ASP.NET Core (stdout_*.log).' -Encoding utf8
+          Write-Host 'Registro de arranque activado: revisa la carpeta logs del sitio.'
 
       # La configuración de producción se arma aquí con los secretos y solo viaja al servidor:
       # no queda en el repositorio ni en los registros del workflow.
@@ -147,5 +168,12 @@ jobs:
             } catch { Write-Host "Intento ${i}: $($_.Exception.Message)" }
             Start-Sleep -Seconds 10
           }
+          # Diagnóstico: distinguir "la app no arranca" de "HTTPS no está activo en el panel".
+          $http = $url -replace '^https://', 'http://'
+          try {
+            $r = Invoke-WebRequest $http -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0 -SkipHttpErrorCheck
+            Write-Host "Por HTTP ($http) responde $($r.StatusCode): $($r.Content.Substring(0, [Math]::Min(200, $r.Content.Length)))"
+            if ($r.Content -match 'Healthy') { Write-Error 'La app funciona, pero HTTPS no está activo: activa el certificado SSL del sitio en el panel.'; exit 1 }
+          } catch { Write-Host "Por HTTP tampoco responde: $($_.Exception.Message)" }
           Write-Error "El sitio no respondió Healthy en $url"
           exit 1

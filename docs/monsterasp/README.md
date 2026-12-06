@@ -35,7 +35,7 @@ Opcional: `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` (secretos) para activar 
 
 Pestaña **Actions → Desplegar a MonsterASP → Run workflow**. El workflow:
 
-1. publica la app para Windows x64;
+1. publica la app para Windows de 32 bits (el plan gratis corre en un proceso IIS x86);
 2. arma `appsettings.Production.json` con los secretos (nunca se guarda en el repositorio);
 3. la sube con Web Deploy (con página de mantenimiento mientras copia los archivos);
 4. espera a que `https://tu-sitio/salud` responda `Healthy`. La primera vez crea las tablas y carga los datos ficticios.
@@ -50,4 +50,4 @@ Desde ahí, cada `push` a `main` con el CI en verde se despliega solo.
 
 ## Despliegue manual (sin GitHub)
 
-Si prefieres hacerlo a mano: `dotnet publish src/EnviaYa.Web -c Release -r win-x64 --self-contained false -o publicar`, copia [`appsettings.Production.ejemplo.json`](appsettings.Production.ejemplo.json) como `publicar/appsettings.Production.json`, rellénalo y sube `publicar/` con el perfil de Web Deploy del panel (Visual Studio → Publicar → Importar perfil) o por FTP.
+Si prefieres hacerlo a mano: `dotnet publish src/EnviaYa.Web -c Release -r win-x86 --self-contained false -o publicar`, copia [`appsettings.Production.ejemplo.json`](appsettings.Production.ejemplo.json) como `publicar/appsettings.Production.json`, rellénalo y sube `publicar/` con el perfil de Web Deploy del panel (Visual Studio → Publicar → Importar perfil) o por FTP.
