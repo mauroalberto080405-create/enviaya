@@ -6,6 +6,8 @@ using EnviaYa.Core.Entidades;
 using EnviaYa.Infrastructure;
 using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Web.Configuracion;
+using EnviaYa.Web.Seguridad;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 
@@ -28,7 +30,8 @@ builder.Services
         o.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<EnviaYaDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddClaimsPrincipalFactory<FabricaClaimsUsuario>();
 
 builder.Services.ConfigureApplicationCookie(o =>
 {
@@ -39,7 +42,9 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.SlidingExpiration = true;
 });
 
-builder.Services.AddControllersWithViews();
+// Token anti-falsificación (CSRF) obligatorio en todo POST/PUT/DELETE, sin depender
+// de acordarse de poner [ValidateAntiForgeryToken] en cada acción.
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddLimiteTasa();
 
 // Razor escapa el HTML siempre (anti-XSS), pero por defecto también convierte tildes y eñes

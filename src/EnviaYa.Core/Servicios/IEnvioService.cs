@@ -20,6 +20,9 @@ public interface IEnvioService
     /// <summary>Detalle con distrito, repartidor e historial. Un repartidor solo obtiene los suyos.</summary>
     Task<Resultado<Envio>> ObtenerAsync(int envioId, UsuarioActual usuario, CancellationToken ct = default);
 
+    /// <summary>Lista paginada con filtros, del más reciente al más antiguo. Solo gestores.</summary>
+    Task<Resultado<Pagina<EnvioResumen>>> BuscarAsync(FiltroEnvios filtro, UsuarioActual usuario, int tamanoPagina = 15, CancellationToken ct = default);
+
     /// <summary>Entregas pendientes y del día del repartidor que llama.</summary>
     Task<IReadOnlyList<Envio>> ListarDeRepartidorAsync(UsuarioActual repartidor, CancellationToken ct = default);
 }

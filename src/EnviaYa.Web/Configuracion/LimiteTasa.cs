@@ -10,13 +10,20 @@ public static class LimiteTasa
 {
     public const string Publico = "publico";
 
+    /// <summary>Cotización en vivo: se llama mientras se escribe, así que admite más peticiones.</summary>
+    public const string Cotizacion = "cotizacion";
+
     public static IServiceCollection AddLimiteTasa(this IServiceCollection services) =>
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             // Ventana fija de 1 minuto por dirección IP.
-            o.AddPolicy(Publico, contexto => RateLimitPartition.GetFixedWindowLimiter(
-                contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(Publico, contexto => PorIp(contexto, 30));
+            o.AddPolicy(Cotizacion, contexto => PorIp(contexto, 120));
         });
+
+    private static RateLimitPartition<string> PorIp(HttpContext contexto, int limite) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limite, Window = TimeSpan.FromMinutes(1) });
 }

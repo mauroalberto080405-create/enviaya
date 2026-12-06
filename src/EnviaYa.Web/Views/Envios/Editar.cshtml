@@ -1,0 +1,14 @@
+@model EnvioFormularioViewModel
+@{
+    ViewData["Title"] = $"Editar {Model.Codigo}";
+}
+<div class="container-xl py-4 py-lg-5">
+    <a asp-action="Detalle" asp-route-id="@Model.Id" class="small text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al detalle</a>
+    <h1 class="h2 mt-2 mb-4">Editar envío <span class="codigo">@Model.Codigo</span></h1>
+    <partial name="_Formulario" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/envio-formulario.js" asp-append-version="true"></script>
+}

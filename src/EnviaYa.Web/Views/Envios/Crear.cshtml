@@ -1,0 +1,14 @@
+@model EnvioFormularioViewModel
+@{
+    ViewData["Title"] = "Registrar envío";
+}
+<div class="container-xl py-4 py-lg-5">
+    <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a envíos</a>
+    <h1 class="h2 mt-2 mb-4">Registrar envío</h1>
+    <partial name="_Formulario" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/envio-formulario.js" asp-append-version="true"></script>
+}

@@ -57,7 +57,7 @@
 
     <section class="tarjeta p-4 p-lg-5 mt-4" aria-labelledby="titulo-historial">
         <h2 id="titulo-historial" class="h5 mb-4">Historial del envío</h2>
-        <partial name="_Timeline" model="Model.Eventos" />
+        <partial name="_Timeline" model="Model.Eventos.Select(EventoLinea.Desde).ToList()" />
     </section>
 
     <p class="small texto-suave mt-3 mb-0">

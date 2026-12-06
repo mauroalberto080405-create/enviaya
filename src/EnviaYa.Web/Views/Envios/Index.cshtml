@@ -1,0 +1,211 @@
+@model EnviosListaViewModel
+@{
+    ViewData["Title"] = "Envíos";
+    var f = Model.Filtro;
+    var r = Model.Resultado;
+    string Fecha(DateOnly? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+    // En celular el panel de filtros empieza abierto solo si hay alguno aplicado además del texto.
+    var filtrosAvanzados = f.Estado is not null || f.Zona is not null || f.Desde is not null || f.Hasta is not null
+        || !string.IsNullOrEmpty(f.RepartidorId) || f.IncluirAnulados;
+}
+<div class="container-xl py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <p class="eyebrow mb-1">Panel de operaciones</p>
+            <h1 class="h2 mb-0">Envíos</h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-action="Exportar" asp-all-route-data="Model.Ruta()">
+                <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>Exportar CSV
+            </a>
+            <a class="btn btn-primary" asp-action="Crear">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar envío
+            </a>
+        </div>
+    </div>
+
+    @* Filtros: formulario GET para que la URL se pueda guardar o compartir con los filtros puestos. *@
+    <form method="get" asp-action="Index" class="tarjeta p-3 p-lg-4 mb-4 filtros" role="search" aria-label="Filtrar envíos">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label for="f-texto" class="form-label small">Buscar</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input id="f-texto" name="Texto" value="@f.Texto" class="form-control" placeholder="Código, nombre o teléfono" maxlength="100" />
+                </div>
+            </div>
+            @* En celular los demás filtros se pliegan para que los resultados queden a la vista. *@
+            <div class="col-12 d-lg-none">
+                <button class="btn btn-sm btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#mas-filtros"
+                        aria-expanded="@(filtrosAvanzados ? "true" : "false")" aria-controls="mas-filtros">
+                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>Más filtros
+                </button>
+            </div>
+        </div>
+        <div class="row g-3 align-items-end collapse d-lg-flex mt-0 @(filtrosAvanzados ? "show" : null)" id="mas-filtros">
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="f-estado" class="form-label small">Estado</label>
+                <select id="f-estado" name="Estado" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var e in Enum.GetValues<EstadoEnvio>())
+                    {
+                        <option value="@e" selected="@(f.Estado == e)">@e.Texto()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="f-zona" class="form-label small">Zona</label>
+                <select id="f-zona" name="Zona" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var z in Enum.GetValues<Zona>())
+                    {
+                        <option value="@z" selected="@(f.Zona == z)">@z.Texto()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4 col-lg-4">
+                <label for="f-repartidor" class="form-label small">Repartidor</label>
+                <select id="f-repartidor" name="RepartidorId" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="@FiltroEnvios.SinRepartidor" selected="@(f.RepartidorId == FiltroEnvios.SinRepartidor)">Sin asignar</option>
+                    @foreach (var rep in Model.Repartidores)
+                    {
+                        <option value="@rep.Id" selected="@(f.RepartidorId == rep.Id)">@rep.Nombre@(rep.Activo ? "" : " (inactivo)")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="f-desde" class="form-label small">Registrado desde</label>
+                <input id="f-desde" type="date" name="Desde" value="@Fecha(f.Desde)" class="form-control" />
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="f-hasta" class="form-label small">Hasta</label>
+                <input id="f-hasta" type="date" name="Hasta" value="@Fecha(f.Hasta)" class="form-control" />
+            </div>
+            <div class="col-12 col-md-4 col-lg-3">
+                <div class="form-check mb-2">
+                    <input id="f-anulados" type="checkbox" name="IncluirAnulados" value="true" class="form-check-input" checked="@f.IncluirAnulados" />
+                    <label for="f-anulados" class="form-check-label">Incluir anulados</label>
+                </div>
+            </div>
+            <div class="col-12 col-lg-5 d-flex gap-2 justify-content-lg-end">
+                @if (Model.HayFiltros)
+                {
+                    <a asp-action="Index" class="btn btn-link text-decoration-none">Limpiar filtros</a>
+                }
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtrar</button>
+            </div>
+        </div>
+    </form>
+
+    @if (r.Total == 0)
+    {
+        <div class="tarjeta vacio">
+            <partial name="_IlustracionVacio" />
+            <h2 class="h5">@(Model.HayFiltros ? "Ningún envío coincide con los filtros" : "Todavía no hay envíos")</h2>
+            <p class="texto-suave">@(Model.HayFiltros ? "Prueba con otros criterios o limpia los filtros." : "Registra el primero para empezar.")</p>
+            @if (Model.HayFiltros)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar filtros</a>
+            }
+            else
+            {
+                <a asp-action="Crear" class="btn btn-primary">Registrar envío</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="tarjeta">
+            <div class="table-responsive">
+                <table class="table tabla-ey tabla-envios align-middle mb-0">
+                    <caption class="px-3 small texto-suave">
+                        Mostrando @r.Desde–@r.Hasta de @r.Total envío@(r.Total == 1 ? "" : "s"), del más reciente al más antiguo.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Código</th>
+                            <th scope="col" class="d-none d-sm-table-cell">Destinatario</th>
+                            <th scope="col" class="d-none d-md-table-cell">Destino</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-end d-none d-sm-table-cell">Costo</th>
+                            <th scope="col" class="d-none d-lg-table-cell">Registrado</th>
+                            <th scope="col" class="d-none d-xl-table-cell">Entrega est.</th>
+                            <th scope="col" class="d-none d-lg-table-cell">Repartidor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in r.Items)
+                        {
+                            <tr class="@(e.Anulado ? "fila-anulada" : null)">
+                                <td class="text-nowrap">
+                                    <a asp-action="Detalle" asp-route-id="@e.Id" class="fw-semibold codigo">@e.Codigo</a>
+                                    @if (e.TipoServicio == TipoServicio.Express)
+                                    {
+                                        <i class="bi bi-lightning-charge-fill text-warning ms-1" title="Express" aria-label="Express"></i>
+                                    }
+                                    @if (e.Anulado)
+                                    {
+                                        <span class="badge text-bg-danger ms-1">Anulado</span>
+                                    }
+                                </td>
+                                <td class="d-none d-sm-table-cell">@e.DestinatarioNombre</td>
+                                <td class="d-none d-md-table-cell">
+                                    @e.Distrito
+                                    <span class="d-block small texto-suave">@e.Zona.Texto()</span>
+                                </td>
+                                <td><partial name="_EstadoBadge" model="e.Estado" /></td>
+                                <td class="text-end text-nowrap d-none d-sm-table-cell">@Formato.Soles(e.Costo)</td>
+                                <td class="text-nowrap small d-none d-lg-table-cell">@Formato.FechaHora(e.FechaRegistro)</td>
+                                <td class="text-nowrap small d-none d-xl-table-cell">@Formato.FechaCorta(e.FechaEntregaEstimada)</td>
+                                <td class="small d-none d-lg-table-cell">
+                                    @if (e.Repartidor is null)
+                                    {
+                                        <span class="texto-suave fst-italic">Sin asignar</span>
+                                    }
+                                    else
+                                    {
+                                        @e.Repartidor
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (r.TotalPaginas > 1)
+        {
+            <nav class="mt-4" aria-label="Páginas de resultados">
+                <ul class="pagination pagination-ey justify-content-center flex-wrap">
+                    <li class="page-item @(r.TieneAnterior ? null : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="Model.Ruta(r.Numero - 1)" aria-label="Página anterior">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    @foreach (var n in Model.PaginasVisibles())
+                    {
+                        if (n is null)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                        else if (n == r.Numero)
+                        {
+                            <li class="page-item active" aria-current="page"><span class="page-link">@n</span></li>
+                        }
+                        else
+                        {
+                            <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="Model.Ruta(n)">@n</a></li>
+                        }
+                    }
+                    <li class="page-item @(r.TieneSiguiente ? null : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="Model.Ruta(r.Numero + 1)" aria-label="Página siguiente">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

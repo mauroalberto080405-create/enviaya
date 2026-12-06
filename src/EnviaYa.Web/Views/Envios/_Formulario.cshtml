@@ -1,0 +1,146 @@
+@model EnvioFormularioViewModel
+@{
+    var accion = Model.EsEdicion ? "Editar" : "Crear";
+}
+<form asp-action="@accion" asp-route-id="@Model.Id" method="post" novalidate id="form-envio">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <fieldset class="tarjeta p-4 mb-4">
+                <legend class="h5 d-flex align-items-center gap-2 mb-3">
+                    <span class="icono-redondo icono-sm"><i class="bi bi-person-up" aria-hidden="true"></i></span>Remitente
+                </legend>
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label asp-for="RemitenteNombre" class="form-label"></label>
+                        <input asp-for="RemitenteNombre" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="RemitenteNombre" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="RemitenteTelefono" class="form-label"></label>
+                        <input asp-for="RemitenteTelefono" class="form-control" type="tel" inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX" />
+                        <span asp-validation-for="RemitenteTelefono" class="invalid-feedback d-block"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="tarjeta p-4 mb-4">
+                <legend class="h5 d-flex align-items-center gap-2 mb-3">
+                    <span class="icono-redondo icono-sm naranja"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>Destinatario
+                </legend>
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label asp-for="DestinatarioNombre" class="form-label"></label>
+                        <input asp-for="DestinatarioNombre" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="DestinatarioNombre" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="DestinatarioTelefono" class="form-label"></label>
+                        <input asp-for="DestinatarioTelefono" class="form-control" type="tel" inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX" />
+                        <span asp-validation-for="DestinatarioTelefono" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="DestinatarioEmail" class="form-label"></label>
+                        <input asp-for="DestinatarioEmail" class="form-control" type="email" autocomplete="off" />
+                        <div class="form-text">Si lo indicas, le avisaremos cuando salga a reparto y cuando se entregue.</div>
+                        <span asp-validation-for="DestinatarioEmail" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="DireccionDestino" class="form-label"></label>
+                        <input asp-for="DireccionDestino" class="form-control" placeholder="Av. / Jr. / Calle, número, referencia" autocomplete="off" />
+                        <span asp-validation-for="DireccionDestino" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DistritoId" class="form-label"></label>
+                        <select asp-for="DistritoId" class="form-select" data-cotizar>
+                            <option value="0">Elige un distrito</option>
+                            @foreach (var grupo in Model.Distritos.GroupBy(d => d.Zona).OrderBy(g => g.Key))
+                            {
+                                <optgroup label="Zona @grupo.Key.Texto()">
+                                    @foreach (var d in grupo.OrderBy(d => d.Nombre))
+                                    {
+                                        <option value="@d.Id">@d.Nombre</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <span asp-validation-for="DistritoId" class="invalid-feedback d-block"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="tarjeta p-4 mb-4">
+                <legend class="h5 d-flex align-items-center gap-2 mb-3">
+                    <span class="icono-redondo icono-sm"><i class="bi bi-box-seam" aria-hidden="true"></i></span>Paquete
+                </legend>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <span class="form-label d-block" id="etiqueta-servicio">Servicio</span>
+                        <div class="d-flex gap-2 flex-wrap" role="radiogroup" aria-labelledby="etiqueta-servicio">
+                            @foreach (var s in Enum.GetValues<TipoServicio>())
+                            {
+                                <input type="radio" class="btn-check" asp-for="TipoServicio" value="@s" id="servicio-@s" data-cotizar />
+                                <label class="btn btn-servicio" for="servicio-@s">
+                                    <i class="bi @(s == TipoServicio.Express ? "bi-lightning-charge" : "bi-truck") me-1" aria-hidden="true"></i>@s.Texto()
+                                    <span class="d-block small fw-normal">@(s == TipoServicio.Express ? "Siguiente día hábil" : "2 a 3 días hábiles")</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PesoKg" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="PesoKg" type="number" step="0.1" min="0.1" max="50" inputmode="decimal" class="form-control" data-cotizar />
+                            <span class="input-group-text">kg</span>
+                        </div>
+                        <span asp-validation-for="PesoKg" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Observaciones" class="form-label"></label>
+                        <textarea asp-for="Observaciones" class="form-control" rows="2" placeholder="Frágil, horario de entrega, etc."></textarea>
+                        <span asp-validation-for="Observaciones" class="invalid-feedback d-block"></span>
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="col-lg-4">
+            @* Vista previa del costo: se pide al servidor con fetch mientras se escribe (envio-formulario.js). *@
+            <aside class="tarjeta p-4 cotizacion" id="cotizacion" aria-live="polite"
+                   data-url="@Url.Content("~/api/tarifas/calcular")" data-edicion="@(Model.EsEdicion ? "true" : "false")">
+                <p class="eyebrow mb-2">Costo estimado</p>
+                <p class="precio mb-1" id="cot-costo">S/ —</p>
+                <p class="small texto-suave mb-3" id="cot-detalle">Elige distrito, servicio y peso.</p>
+                <dl class="row small mb-3 g-0">
+                    <dt class="col-6 texto-suave fw-normal">Zona</dt>
+                    <dd class="col-6 text-end mb-1" id="cot-zona">—</dd>
+                    @if (!Model.EsEdicion)
+                    {
+                        <dt class="col-6 texto-suave fw-normal">Entrega estimada</dt>
+                        <dd class="col-6 text-end mb-0" id="cot-fecha">—</dd>
+                    }
+                </dl>
+                <p class="small texto-suave mb-4">
+                    <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+                    @(Model.EsEdicion
+                        ? "Al guardar se recalcula el costo; la fecha estimada se mantiene según la fecha de registro."
+                        : "El costo final lo calcula el sistema al guardar.")
+                </p>
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi @(Model.EsEdicion ? "bi-check2" : "bi-plus-lg") me-1" aria-hidden="true"></i>@(Model.EsEdicion ? "Guardar cambios" : "Registrar envío")
+                    </button>
+                    @if (Model.EsEdicion)
+                    {
+                        <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                    }
+                </div>
+            </aside>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,246 @@
+@model EnvioDetalleViewModel
+@{
+    var e = Model.Envio;
+    ViewData["Title"] = $"Envío {e.Codigo}";
+}
+<div class="container-xl py-4 py-lg-5">
+    <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a envíos</a>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-8">
+            <section class="tarjeta p-4 p-lg-5" aria-labelledby="titulo-envio">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                    <div>
+                        <p class="small texto-suave mb-1">Código de rastreo</p>
+                        <h1 id="titulo-envio" class="h2 mb-0 d-flex align-items-center gap-2">
+                            <span class="codigo">@e.Codigo</span>
+                            <button type="button" class="btn btn-sm btn-tema" data-copiar="@e.Codigo" aria-label="Copiar código">
+                                <i class="bi bi-copy" aria-hidden="true"></i>
+                            </button>
+                        </h1>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        @if (e.TipoServicio == TipoServicio.Express)
+                        {
+                            <span class="badge rounded-pill text-bg-warning"><i class="bi bi-lightning-charge-fill me-1" aria-hidden="true"></i>Express</span>
+                        }
+                        <partial name="_EstadoBadge" model="e.Estado" />
+                    </div>
+                </div>
+
+                @if (e.Anulado)
+                {
+                    <div class="alert alert-danger d-flex gap-2 align-items-center" role="alert">
+                        <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+                        Este envío está anulado: no se puede editar ni cambiar de estado.
+                    </div>
+                }
+
+                <dl class="row g-3 mb-4">
+                    <div class="col-6 col-md-4">
+                        <dt class="small texto-suave fw-normal">Costo</dt>
+                        <dd class="fw-semibold mb-0">@Formato.Soles(e.Costo)</dd>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <dt class="small texto-suave fw-normal">Peso</dt>
+                        <dd class="fw-semibold mb-0">@e.PesoKg.ToString("0.##", CultureInfo.CurrentCulture) kg</dd>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <dt class="small texto-suave fw-normal">Servicio</dt>
+                        <dd class="fw-semibold mb-0">@e.TipoServicio.Texto()</dd>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <dt class="small texto-suave fw-normal">Registrado</dt>
+                        <dd class="fw-semibold mb-0">@Formato.FechaHora(e.FechaRegistro)</dd>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        @if (e.FechaEntrega is { } entregado)
+                        {
+                            <dt class="small texto-suave fw-normal">Entregado</dt>
+                            <dd class="fw-semibold mb-0 text-success">@Formato.FechaHora(entregado)</dd>
+                        }
+                        else
+                        {
+                            <dt class="small texto-suave fw-normal">Entrega estimada</dt>
+                            <dd class="fw-semibold mb-0">@Formato.Fecha(e.FechaEntregaEstimada)</dd>
+                        }
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <dt class="small texto-suave fw-normal">Registrado por</dt>
+                        <dd class="fw-semibold mb-0">@e.CreadoPor.NombreCompleto</dd>
+                    </div>
+                </dl>
+
+                <partial name="_Progreso" model="e.Estado" />
+            </section>
+
+            <div class="row g-4 mt-0">
+                <div class="col-md-6">
+                    <section class="tarjeta p-4 h-100" aria-labelledby="titulo-remitente">
+                        <h2 id="titulo-remitente" class="h6 d-flex align-items-center gap-2 mb-3">
+                            <span class="icono-redondo icono-sm"><i class="bi bi-person-up" aria-hidden="true"></i></span>Remitente
+                        </h2>
+                        <p class="fw-semibold mb-1">@e.RemitenteNombre</p>
+                        <a href="tel:@e.RemitenteTelefono" class="small"><i class="bi bi-telephone me-1" aria-hidden="true"></i>@e.RemitenteTelefono</a>
+                    </section>
+                </div>
+                <div class="col-md-6">
+                    <section class="tarjeta p-4 h-100" aria-labelledby="titulo-destinatario">
+                        <h2 id="titulo-destinatario" class="h6 d-flex align-items-center gap-2 mb-3">
+                            <span class="icono-redondo icono-sm naranja"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>Destinatario
+                        </h2>
+                        <p class="fw-semibold mb-1">@e.DestinatarioNombre</p>
+                        <p class="small mb-1">@e.DireccionDestino</p>
+                        <p class="small texto-suave mb-2">@e.Distrito.Nombre · Zona @e.Distrito.Zona.Texto()</p>
+                        <a href="tel:@e.DestinatarioTelefono" class="small d-block"><i class="bi bi-telephone me-1" aria-hidden="true"></i>@e.DestinatarioTelefono</a>
+                        @if (e.DestinatarioEmail is not null)
+                        {
+                            <a href="mailto:@e.DestinatarioEmail" class="small d-block text-break"><i class="bi bi-envelope me-1" aria-hidden="true"></i>@e.DestinatarioEmail</a>
+                        }
+                        @if (e.RecibidoPor is not null)
+                        {
+                            <p class="small mt-2 mb-0"><i class="bi bi-person-check me-1 text-success" aria-hidden="true"></i>Recibió: <strong>@e.RecibidoPor</strong></p>
+                        }
+                    </section>
+                </div>
+            </div>
+
+            @if (e.Observaciones is not null)
+            {
+                <section class="tarjeta p-4 mt-4" aria-labelledby="titulo-obs">
+                    <h2 id="titulo-obs" class="h6 mb-2"><i class="bi bi-chat-left-text me-2" aria-hidden="true"></i>Observaciones</h2>
+                    <p class="mb-0">@e.Observaciones</p>
+                </section>
+            }
+
+            <section class="tarjeta p-4 p-lg-5 mt-4" aria-labelledby="titulo-historial">
+                <h2 id="titulo-historial" class="h5 mb-4">Historial</h2>
+                <partial name="_Timeline" model="Model.Eventos" />
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="d-flex flex-column gap-4 acciones-envio">
+                @if (Model.PuedeCambiarEstado)
+                {
+                    <section class="tarjeta p-4" aria-labelledby="titulo-estado">
+                        <h2 id="titulo-estado" class="h6 mb-3"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Cambiar estado</h2>
+                        <form asp-action="CambiarEstado" asp-route-id="@e.Id" method="post" id="form-estado">
+                            <div class="mb-3">
+                                <label asp-for="CambioEstado.Nuevo" class="form-label small"></label>
+                                <select asp-for="CambioEstado.Nuevo" class="form-select" required>
+                                    <option value="">Elige…</option>
+                                    @foreach (var s in Model.Siguientes)
+                                    {
+                                        <option value="@s">@s.Texto()</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="mb-3" data-solo-para="Entregado" hidden>
+                                <label asp-for="CambioEstado.RecibidoPor" class="form-label small"></label>
+                                <input asp-for="CambioEstado.RecibidoPor" class="form-control" placeholder="Nombre de quien recibe" />
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="CambioEstado.Descripcion" class="form-label small" data-etiqueta-descripcion>Comentario (opcional)</label>
+                                <textarea asp-for="CambioEstado.Descripcion" class="form-control" rows="2" maxlength="300"></textarea>
+                            </div>
+                            @if (e.RepartidorId is null && Model.Siguientes.Contains(EstadoEnvio.EnReparto))
+                            {
+                                <p class="small texto-suave"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Para pasar a «En reparto» primero asigna un repartidor.</p>
+                            }
+                            <button type="submit" class="btn btn-primary w-100">Actualizar estado</button>
+                        </form>
+                    </section>
+                }
+
+                <section class="tarjeta p-4" aria-labelledby="titulo-repartidor">
+                    <h2 id="titulo-repartidor" class="h6 mb-3"><i class="bi bi-truck me-2" aria-hidden="true"></i>Repartidor</h2>
+                    <p class="mb-3">
+                        @if (e.Repartidor is null)
+                        {
+                            <span class="texto-suave fst-italic">Sin asignar</span>
+                        }
+                        else
+                        {
+                            <strong>@e.Repartidor.NombreCompleto</strong>
+                        }
+                    </p>
+                    @if (Model.PuedeAsignar)
+                    {
+                        <form asp-action="AsignarRepartidor" asp-route-id="@e.Id" method="post" class="d-flex gap-2">
+                            <label for="repartidorId" class="visually-hidden">Repartidor</label>
+                            <select id="repartidorId" name="repartidorId" class="form-select" required>
+                                <option value="">Elige…</option>
+                                @foreach (var r in Model.Repartidores)
+                                {
+                                    <option value="@r.Id" selected="@(r.Id == e.RepartidorId)">@r.Nombre</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary text-nowrap">@(e.RepartidorId is null ? "Asignar" : "Cambiar")</button>
+                        </form>
+                    }
+                </section>
+
+                <section class="tarjeta p-4" aria-label="Más acciones">
+                    <div class="d-grid gap-2">
+                        @if (Model.PuedeEditar)
+                        {
+                            <a asp-action="Editar" asp-route-id="@e.Id" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar datos</a>
+                        }
+                        <a href="/rastreo/@e.Codigo" target="_blank" rel="noopener" class="btn btn-outline-secondary">
+                            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Ver rastreo público
+                        </a>
+                        @if (Model.PuedeAnular)
+                        {
+                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-anular">
+                                <i class="bi bi-x-octagon me-1" aria-hidden="true"></i>Anular envío
+                            </button>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.PuedeAnular)
+{
+    <div class="modal fade" id="modal-anular" tabindex="-1" aria-labelledby="titulo-anular" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" asp-action="Anular" asp-route-id="@e.Id" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="titulo-anular">¿Anular @e.Codigo?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    El envío dejará de aparecer en la lista y no podrá editarse ni cambiar de estado.
+                    El historial se conserva (es un borrado lógico).
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Sí, anular</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Muestra "Recibido por" solo al marcar Entregado y pide motivo en Incidencia.
+        // El servidor valida lo mismo: esto solo guía a quien llena el formulario.
+        (() => {
+            const select = document.getElementById('CambioEstado_Nuevo');
+            if (!select) return;
+            const recibido = document.querySelector('[data-solo-para="Entregado"]');
+            const etiqueta = document.querySelector('[data-etiqueta-descripcion]');
+            const actualizar = () => {
+                recibido.hidden = select.value !== 'Entregado';
+                recibido.querySelector('input').required = select.value === 'Entregado';
+                etiqueta.textContent = select.value === 'Incidencia' ? 'Motivo de la incidencia' : 'Comentario (opcional)';
+            };
+            select.addEventListener('change', actualizar);
+            actualizar();
+        })();
+    </script>
+}

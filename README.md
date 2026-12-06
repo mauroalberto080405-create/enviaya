@@ -5,8 +5,8 @@
 **ES** · Sistema web interno para una empresa de courier **ficticia** de Lima: registra envíos, calcula su costo, los asigna a repartidores, guarda cada cambio de estado y permite que el cliente rastree su paquete con un código.
 **EN** · Internal web system for a **fictional** Lima courier company: register shipments, price them, assign couriers, audit every status change, and let customers track packages by code.
 
-> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público y rastreo (web + API JSON). Siguiente: panel interno de envíos.
-> Work in progress. Done: data model, business rules, public site and tracking (web + JSON API). Next: internal shipment management.
+> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados y gestión de envíos. Siguiente: recuperación de contraseña, captcha y dashboard.
+> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login and shipment management. Next: password reset, captcha and dashboard.
 
 ## Stack
 
@@ -48,6 +48,13 @@ tests/
 - Límite de 30 consultas por minuto por IP (`429`), cabeceras de seguridad y páginas de error propias.
 - Tema claro/oscuro y diseño adaptado a móvil.
 
+### Gestión de envíos (Admin y Operador)
+
+- `/Envios`: lista con búsqueda (código, nombre o teléfono), filtros por estado, zona, repartidor y fechas, paginación y **exportación a CSV** con los mismos filtros. Los filtros viajan en la URL, así que una búsqueda se puede guardar o compartir.
+- `/Envios/Crear` y `/Envios/Editar/{id}`: formulario con validación en cliente y servidor (DataAnnotations) y **costo en vivo** con `fetch` a `GET /api/tarifas/calcular` (debounce y `AbortController`). El costo definitivo siempre lo recalcula el servidor.
+- `/Envios/Detalle/{id}`: datos completos, línea de tiempo con quién hizo cada cambio, cambio de estado, asignación de repartidor y anulación (solo Admin, con confirmación).
+- Login con ASP.NET Core Identity, bloqueo tras 5 intentos, protección contra *open redirect* y token anti-CSRF obligatorio en todos los `POST` (filtro global).
+
 ## Cómo ejecutarlo / Run locally
 
 Requisitos: .NET SDK 10 y SQL Server (LocalDB, Express o Developer).
@@ -79,7 +86,8 @@ Los correos usan el dominio reservado `.example`; no corresponden a personas rea
 
 ## Limitaciones conocidas / Known limitations
 
-- El panel interno (login, gestión de envíos, dashboard) aún está en desarrollo.
+- Aún faltan: recuperación de contraseña, captcha, vista móvil del repartidor y dashboard (fases siguientes). Por ahora un repartidor que inicia sesión vuelve a la portada.
+- Si se desactiva a un empleado con la sesión abierta, su cookie sigue siendo válida hasta la siguiente validación del *security stamp* (30 min por defecto).
 - Sin control de concurrencia optimista: si dos operadores editan el mismo envío a la vez, gana el último en guardar.
 - Datos y empresa 100 % ficticios.
 

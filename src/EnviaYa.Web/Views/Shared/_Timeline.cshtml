@@ -1,4 +1,4 @@
-@model IReadOnlyList<RastreoEvento>
+@model IReadOnlyList<EventoLinea>
 @{
     // El más reciente arriba, como en cualquier seguimiento de courier.
     var eventos = Model.OrderByDescending(e => e.Fecha).ToList();
@@ -14,6 +14,10 @@
                 <time class="timeline-fecha" datetime="@evento.Fecha.ToString("o", CultureInfo.InvariantCulture)">@Formato.FechaHora(evento.Fecha)</time>
             </div>
             <p class="mb-0 texto-suave">@evento.Descripcion</p>
+            @if (evento.Autor is not null)
+            {
+                <p class="small texto-suave mb-0"><i class="bi bi-person me-1" aria-hidden="true"></i>@evento.Autor</p>
+            }
         </li>
     }
 </ol>

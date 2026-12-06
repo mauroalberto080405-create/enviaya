@@ -4,6 +4,7 @@ using EnviaYa.Core.Servicios;
 using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Tests.Servicios;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,27 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
             BaseDatosPrueba.DatosValidos(), new UsuarioActual(operador.Id, [RolesSistema.Operador]));
         Assert.True(resultado.Exito, resultado.Error);
         return resultado.Valor!.Codigo;
+    }
+
+    public const string ContrasenaPrueba = "Prueba#2026";
+
+    /// <summary>Crea un empleado real con Identity (contraseña con hash) y devuelve su correo.</summary>
+    public async Task<string> CrearEmpleadoAsync(string rol)
+    {
+        using var scope = Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        if (!await roles.RoleExistsAsync(rol))
+        {
+            await roles.CreateAsync(new IdentityRole(rol));
+        }
+
+        var usuarios = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+        var email = $"{rol.ToLowerInvariant()}-{Guid.NewGuid():N}@enviaya.example";
+        var usuario = new Usuario { UserName = email, Email = email, EmailConfirmed = true, NombreCompleto = $"{rol} de prueba", Activo = true };
+        var creado = await usuarios.CreateAsync(usuario, ContrasenaPrueba);
+        Assert.True(creado.Succeeded, string.Join("; ", creado.Errors.Select(e => e.Description)));
+        await usuarios.AddToRoleAsync(usuario, rol);
+        return email;
     }
 
     protected override void Dispose(bool disposing)

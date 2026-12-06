@@ -340,6 +340,62 @@ h1, h2, h3, h4, .titulo {
 }
 @keyframes brillo { to { background-position: -200% 0; } }
 
+/* ---------- Panel interno (envíos) ---------- */
+
+.btn-usuario {
+    display: inline-flex; align-items: center; gap: .4rem;
+    border: 1px solid var(--ey-borde);
+    border-radius: 999px;
+    padding: .35rem .85rem;
+    background: var(--ey-superficie);
+    font-weight: 500;
+}
+.icono-redondo.icono-sm { width: 2.1rem; height: 2.1rem; font-size: 1rem; border-radius: .65rem; }
+.codigo { font-family: var(--ey-fuente-titulos); letter-spacing: .02em; }
+
+.filtros .form-label { font-weight: 600; margin-bottom: .3rem; }
+
+.tabla-envios tbody tr { transition: background-color .15s ease; }
+.tabla-envios tbody tr:hover { background: var(--ey-azul-suave); }
+.tabla-envios td, .tabla-envios th { padding: .85rem 1rem; }
+.tabla-envios .fila-anulada td { opacity: .6; }
+.tabla-envios .badge-estado { white-space: nowrap; }
+.tabla-envios .fila-anulada .codigo { text-decoration: line-through; }
+
+.pagination-ey .page-link { border-radius: .6rem !important; margin: 0 .15rem; border-color: var(--ey-borde); color: inherit; }
+.pagination-ey .active .page-link { background: var(--ey-azul); border-color: var(--ey-azul); color: #fff; }
+
+/* Tarjetas de selección de servicio (radios con estilo de botón) */
+.btn-servicio {
+    border: 2px solid var(--ey-borde);
+    border-radius: .85rem;
+    padding: .6rem 1rem;
+    text-align: start;
+    font-weight: 600;
+    min-width: 10rem;
+    background: var(--ey-superficie);
+}
+.btn-check:checked + .btn-servicio { border-color: var(--ey-naranja); background: rgba(255, 122, 0, .08); color: inherit; }
+.btn-check:focus-visible + .btn-servicio { box-shadow: 0 0 0 .25rem rgba(255, 122, 0, .3); }
+
+/* Panel de cotización en vivo */
+@media (min-width: 992px) {
+    .cotizacion, .acciones-envio { position: sticky; top: 5.5rem; }
+}
+.cotizacion .precio { transition: opacity .2s ease; }
+.cotizacion[data-estado="cargando"] .precio { opacity: .4; }
+.cotizacion[data-estado="ok"] .precio { color: var(--ey-naranja); }
+.cotizacion[data-estado="error"] #cot-detalle { color: var(--ey-peligro); }
+
+/* Toasts de aviso */
+.aviso { border: 0; border-radius: .85rem; box-shadow: var(--ey-sombra); }
+.aviso-exito { background: #ecfdf3; color: #14532d; }
+.aviso-exito .bi { color: var(--ey-exito); }
+.aviso-error { background: #fef2f2; color: #7f1d1d; }
+.aviso-error .bi { color: var(--ey-peligro); }
+[data-bs-theme="dark"] .aviso-exito { background: #0f2e1d; color: #bbf7d0; }
+[data-bs-theme="dark"] .aviso-error { background: #3a1212; color: #fecaca; }
+
 /* Respeta a quien pidió menos movimiento en su sistema operativo. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

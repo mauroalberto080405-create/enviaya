@@ -1,0 +1,27 @@
+@* Toasts de éxito/error que vienen de TempData (tras un redirect). site.js los muestra. *@
+@{
+    var exito = TempData[Avisos.Exito] as string;
+    var error = TempData[Avisos.Error] as string;
+}
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    @if (exito is not null)
+    {
+        <div class="toast aviso aviso-exito" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="5000">
+            <div class="d-flex align-items-start gap-2 p-3">
+                <i class="bi bi-check-circle-fill fs-5" aria-hidden="true"></i>
+                <div class="flex-grow-1">@exito</div>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+    @if (error is not null)
+    {
+        <div class="toast aviso aviso-error" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="false">
+            <div class="d-flex align-items-start gap-2 p-3">
+                <i class="bi bi-exclamation-octagon-fill fs-5" aria-hidden="true"></i>
+                <div class="flex-grow-1">@error</div>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+</div>

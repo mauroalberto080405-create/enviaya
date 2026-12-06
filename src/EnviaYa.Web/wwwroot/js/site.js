@@ -21,6 +21,28 @@
     });
     pintarBoton();
 
+    // ---- Avisos (toasts) que el servidor dejó en TempData ----
+    document.querySelectorAll('.toast.aviso').forEach((t) => bootstrap.Toast.getOrCreateInstance(t).show());
+
+    // ---- Evita que la rueda del mouse cambie un número sin querer (peso, etc.) ----
+    // Si el campo tiene el foco y se hace scroll encima, el navegador sube/baja el valor.
+    document.addEventListener('wheel', (e) => {
+        if (e.target instanceof HTMLInputElement && e.target.type === 'number' && e.target === document.activeElement) {
+            e.target.blur();
+        }
+    }, { passive: true });
+
+    // ---- Mostrar / ocultar contraseña (data-mostrar-clave="idDelInput") ----
+    document.querySelectorAll('[data-mostrar-clave]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.mostrarClave);
+            const visible = input.type === 'text';
+            input.type = visible ? 'password' : 'text';
+            btn.querySelector('i').className = visible ? 'bi bi-eye' : 'bi bi-eye-slash';
+            btn.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+        });
+    });
+
     // ---- Botones "copiar" (data-copiar="texto") ----
     document.querySelectorAll('[data-copiar]').forEach((btn) => {
         btn.addEventListener('click', async () => {

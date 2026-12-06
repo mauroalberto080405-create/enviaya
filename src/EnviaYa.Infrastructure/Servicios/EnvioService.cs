@@ -217,6 +217,89 @@ public class EnvioService(EnviaYaDbContext db, ICotizacionService cotizador, Tim
             : Resultado<Envio>.Falla(acceso.Error!, acceso.Tipo!.Value);
     }
 
+    public async Task<Resultado<Pagina<EnvioResumen>>> BuscarAsync(
+        FiltroEnvios filtro, UsuarioActual usuario, int tamanoPagina = 15, CancellationToken ct = default)
+    {
+        if (!usuario.PuedeGestionar)
+        {
+            return Resultado<Pagina<EnvioResumen>>.NoAutorizado();
+        }
+        if (filtro.Desde > filtro.Hasta)
+        {
+            return Resultado<Pagina<EnvioResumen>>.Falla("La fecha «desde» no puede ser posterior a la fecha «hasta».");
+        }
+
+        var consulta = db.Envios.AsNoTracking();
+
+        if (!filtro.IncluirAnulados)
+        {
+            consulta = consulta.Where(e => !e.Anulado);
+        }
+
+        var texto = filtro.Texto?.Trim();
+        if (!string.IsNullOrEmpty(texto))
+        {
+            if (CodigoEnvio.EsValido(texto))
+            {
+                // Un código completo se busca exacto (usa el índice único).
+                var codigo = CodigoEnvio.Normalizar(texto);
+                consulta = consulta.Where(e => e.Codigo == codigo);
+            }
+            else
+            {
+                // EF Core lo traduce a LIKE '%texto%' parametrizado (sin inyección SQL).
+                consulta = consulta.Where(e =>
+                    e.Codigo.Contains(texto)
+                    || e.DestinatarioNombre.Contains(texto)
+                    || e.RemitenteNombre.Contains(texto)
+                    || e.DestinatarioTelefono.Contains(texto)
+                    || e.RemitenteTelefono.Contains(texto));
+            }
+        }
+
+        if (filtro.Estado is { } estado)
+        {
+            consulta = consulta.Where(e => e.Estado == estado);
+        }
+        if (filtro.Zona is { } zona)
+        {
+            consulta = consulta.Where(e => e.Distrito.Zona == zona);
+        }
+        if (filtro.Desde is { } desde)
+        {
+            var inicio = HoraLima.InicioDelDiaUtc(desde);
+            consulta = consulta.Where(e => e.FechaRegistro >= inicio);
+        }
+        if (filtro.Hasta is { } hasta)
+        {
+            var fin = HoraLima.InicioDelDiaUtc(hasta.AddDays(1));
+            consulta = consulta.Where(e => e.FechaRegistro < fin);
+        }
+        if (filtro.RepartidorId == FiltroEnvios.SinRepartidor)
+        {
+            consulta = consulta.Where(e => e.RepartidorId == null);
+        }
+        else if (!string.IsNullOrEmpty(filtro.RepartidorId))
+        {
+            consulta = consulta.Where(e => e.RepartidorId == filtro.RepartidorId);
+        }
+
+        var total = await consulta.CountAsync(ct);
+        var pagina = Math.Clamp(filtro.Pagina, 1, Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina)));
+
+        var items = await consulta
+            .OrderByDescending(e => e.FechaRegistro).ThenByDescending(e => e.Id)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .Select(e => new EnvioResumen(
+                e.Id, e.Codigo, e.DestinatarioNombre, e.Distrito.Nombre, e.Distrito.Zona,
+                e.TipoServicio, e.Costo, e.Estado, e.FechaRegistro, e.FechaEntregaEstimada,
+                e.Repartidor != null ? e.Repartidor.NombreCompleto : null, e.Anulado))
+            .ToListAsync(ct);
+
+        return Resultado<Pagina<EnvioResumen>>.Ok(new Pagina<EnvioResumen>(items, total, pagina, tamanoPagina));
+    }
+
     public async Task<IReadOnlyList<Envio>> ListarDeRepartidorAsync(UsuarioActual repartidor, CancellationToken ct = default)
     {
         if (!repartidor.EsRepartidor)
