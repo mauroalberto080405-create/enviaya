@@ -13,6 +13,17 @@
 Prueba el rastreo público con el código **`EY-2026-000001`** (o cualquiera hasta `EY-2026-000040`). Se despliega solo desde GitHub Actions en cada cambio que pasa el CI.
 Try public tracking with code **`EY-2026-000001`**. Auto-deployed by GitHub Actions on every change that passes CI.
 
+**Cuentas demo / Demo accounts** (contraseña / password: `M8ur0CS4_05`) → [Acceso empleados](https://enviaya.runasp.net/Cuenta/Login)
+
+| Rol | Email | Qué puede ver |
+|---|---|---|
+| Operador | `operador@enviaya.example` | Dashboard, envíos, crear y editar, guía PDF con QR |
+| Repartidor | `repartidor@enviaya.example` | Vista móvil "Mis entregas" (mejor desde el celular) |
+| Admin | `admin@enviaya.example` | Todo, incluido anular envíos |
+
+Son cuentas **compartidas** con datos ficticios: cualquiera puede modificar los envíos, pero nadie puede cambiar su contraseña ni pedir un enlace de restablecimiento.
+Shared accounts with fictional data; passwords cannot be changed or reset.
+
 ## Capturas / Screenshots
 
 | | |
@@ -192,7 +203,7 @@ Alternativa: **Azure App Service** con Azure SQL (también tiene planes gratuito
 
 ## Limitaciones conocidas / Known limitations
 
-- La demo en línea corre en el **plan gratuito** de MonsterASP (256 MB de RAM, servidor en Europa, sin respaldos automáticos): puede tardar unos segundos en la primera visita tras un rato sin uso. Los visitantes comparten las cuentas de demo y pueden modificar los envíos ficticios (no las contraseñas).
+- La demo en línea corre en el **plan gratuito** de MonsterASP (256 MB de RAM, servidor en Europa, sin respaldos automáticos): puede tardar unos segundos en la primera visita tras un rato sin uso. Los visitantes comparten las cuentas de demo y pueden modificar los envíos ficticios (no las contraseñas). Como el login bloquea una cuenta 15 minutos tras 5 intentos fallidos, alguien podría bloquear a propósito una cuenta demo durante ese tiempo; las otras siguen disponibles.
 - Para que el QR y los correos apunten al dominio real hay que configurar `App:UrlPublica` al desplegar; sin ella se usa la URL de la petición (útil en local).
 - El destinatario no puede darse de baja de los avisos por correo (en un sistema real haría falta).
 - El dashboard no se actualiza solo: muestra el estado al cargar la página. Los gráficos necesitan acceso al CDN de jsDelivr; si no carga, las cifras y las tablas de datos siguen disponibles.
