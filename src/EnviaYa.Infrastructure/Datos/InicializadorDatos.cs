@@ -36,7 +36,15 @@ public class InicializadorDatos(
 
     public async Task InicializarAsync(bool cargarDemo, string? contrasenaDemo, CancellationToken ct = default)
     {
-        await db.Database.MigrateAsync(ct);
+        if (db.Database.IsSqlServer())
+        {
+            await db.Database.MigrateAsync(ct);
+        }
+        else
+        {
+            // Pruebas de integración (SQLite en memoria): las migraciones son específicas de SQL Server.
+            await db.Database.EnsureCreatedAsync(ct);
+        }
         await CrearRolesAsync();
 
         if (!cargarDemo)

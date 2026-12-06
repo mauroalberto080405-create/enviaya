@@ -1,47 +1,93 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="es" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - EnviaYa.Web</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] · EnvíaYa</title>
+    <meta name="description" content="EnvíaYa Courier: envíos en Lima y Callao con rastreo en línea. Proyecto de portafolio con datos ficticios." />
+    <meta name="theme-color" content="#0B3D91" />
+
+    @* Aplica el tema guardado antes de pintar la página, para evitar el parpadeo blanco en modo oscuro. *@
+    <script>
+        (() => {
+            const guardado = localStorage.getItem('ey-tema');
+            const oscuro = guardado ? guardado === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-bs-theme', oscuro ? 'dark' : 'light');
+        })();
+    </script>
+
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/EnviaYa.Web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tema.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">EnviaYa.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary" href="#contenido">Saltar al contenido</a>
+
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-ey" aria-label="Navegación principal">
+            <div class="container">
+                <a class="logo navbar-brand" asp-controller="Home" asp-action="Index" aria-label="EnvíaYa, ir al inicio">
+                    <partial name="_Logo" />
+                </a>
+                <div class="d-flex align-items-center gap-2 order-lg-last">
+                    <button id="btn-tema" type="button" class="btn btn-tema" aria-label="Cambiar a modo oscuro">
+                        <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                    </button>
+                    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                            aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav ms-auto me-lg-3 gap-lg-2">
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#servicios">Servicios</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#como-funciona">Cómo funciona</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#tarifas">Tarifas</a></li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link" asp-controller="Rastreo" asp-action="Index"><i class="bi bi-search me-1" aria-hidden="true"></i>Rastrear</a>
                         </li>
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main id="contenido" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <footer class="footer-ey mt-5 pt-5 pb-4">
         <div class="container">
-            &copy; 2026 - EnviaYa.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <span class="logo mb-2"><partial name="_Logo" /></span>
+                    <p class="small mb-0">Envíos rápidos y seguros en Lima Metropolitana y el Callao, con rastreo en línea de principio a fin.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h2 class="h6 text-white">Clientes</h2>
+                    <ul class="list-unstyled small mb-0">
+                        <li><a asp-controller="Rastreo" asp-action="Index">Rastrear un envío</a></li>
+                        <li><a href="@Url.Action("Index", "Home")#tarifas">Tarifas</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h2 class="h6 text-white">Sobre este proyecto</h2>
+                    <p class="small mb-0">
+                        Empresa y datos <strong>ficticios</strong>: proyecto de portafolio en ASP.NET Core MVC.
+                        <a href="https://github.com/mauroalberto080405-create/enviaya" rel="noopener">Código en GitHub</a>.
+                    </p>
+                </div>
+            </div>
+            <hr class="border-secondary my-4" />
+            <p class="small mb-0">&copy; @DateTime.Now.Year EnvíaYa Courier (ficticio) · Lima, Perú</p>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

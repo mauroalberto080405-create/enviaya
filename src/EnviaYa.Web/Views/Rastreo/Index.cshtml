@@ -1,0 +1,23 @@
+@* Model = código que no se encontró (null si solo se abrió el buscador). *@
+@model string?
+@{
+    ViewData["Title"] = Model is null ? "Rastrea tu envío" : "Envío no encontrado";
+}
+<div class="container py-5" style="max-width: 720px">
+    <div class="text-center mb-4">
+        <span class="icono-redondo naranja mb-3"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <h1 class="h2">Rastrea tu envío</h1>
+        <p class="texto-suave mb-0">Ingresa el código que aparece en tu guía, con el formato <strong>EY-AAAA-NNNNNN</strong>.</p>
+    </div>
+
+    <partial name="_Buscador" model="new BuscadorViewModel(Model)" />
+
+    @if (Model is not null)
+    {
+        <div class="tarjeta vacio mt-4" role="status">
+            <partial name="_IlustracionVacio" />
+            <h2 class="h4">No encontramos el envío <span class="text-nowrap">@Model</span></h2>
+            <p class="texto-suave mb-0">Revisa que el código esté completo, con guiones y los 6 dígitos finales.</p>
+        </div>
+    }
+</div>

@@ -1,0 +1,19 @@
+@model IReadOnlyList<RastreoEvento>
+@{
+    // El más reciente arriba, como en cualquier seguimiento de courier.
+    var eventos = Model.OrderByDescending(e => e.Fecha).ToList();
+}
+<ol class="timeline">
+    @for (var i = 0; i < eventos.Count; i++)
+    {
+        var evento = eventos[i];
+        <li class="timeline-item @EstadoVisual.Clase(evento.Estado) @(i == 0 ? "actual" : null)" style="--i: @i">
+            <span class="timeline-punto"><i class="bi @EstadoVisual.Icono(evento.Estado)" aria-hidden="true"></i></span>
+            <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-1">
+                <strong>@evento.Estado.Texto()</strong>
+                <time class="timeline-fecha" datetime="@evento.Fecha.ToString("o", CultureInfo.InvariantCulture)">@Formato.FechaHora(evento.Fecha)</time>
+            </div>
+            <p class="mb-0 texto-suave">@evento.Descripcion</p>
+        </li>
+    }
+</ol>

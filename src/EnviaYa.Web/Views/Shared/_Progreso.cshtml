@@ -1,0 +1,19 @@
+@model EstadoEnvio
+@{
+    var pasoActual = EstadoVisual.PasoActual(Model);
+    var pasos = EstadoVisual.PasosPrincipales;
+    var avance = (pasoActual / (double)(pasos.Length - 1)).ToString(CultureInfo.InvariantCulture);
+    // Incidencia y Devuelto ocurren durante el reparto: ocupan ese paso con su propio ícono y nombre.
+    var fueraDelFlujo = Array.IndexOf(pasos, Model) < 0;
+}
+<ol class="progreso @EstadoVisual.Clase(Model)" style="--avance: @avance" aria-label="Progreso del envío">
+    @for (var i = 0; i < pasos.Length; i++)
+    {
+        var estadoPaso = i == pasoActual && fueraDelFlujo ? Model : pasos[i];
+        var esActual = i == pasoActual;
+        <li class="@(i <= pasoActual ? "hecho" : null) @(esActual ? "actual" : null)" aria-current="@(esActual ? "step" : null)">
+            <span class="punto"><i class="bi @EstadoVisual.Icono(estadoPaso)" aria-hidden="true"></i></span>
+            <span class="etiqueta">@estadoPaso.Texto()</span>
+        </li>
+    }
+</ol>

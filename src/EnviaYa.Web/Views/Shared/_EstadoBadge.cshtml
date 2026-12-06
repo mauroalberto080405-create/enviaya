@@ -1,0 +1,4 @@
+@model EstadoEnvio
+<span class="badge-estado @EstadoVisual.Clase(Model)">
+    <i class="bi @EstadoVisual.Icono(Model)" aria-hidden="true"></i>@Model.Texto()
+</span>

@@ -28,6 +28,9 @@ public class EnviaYaDbContext(DbContextOptions<EnviaYaDbContext> options) : Iden
         // Dinero: decimal(10,2) en toda la base.
         configurationBuilder.Properties<decimal>().HavePrecision(10, 2);
 
+        // Todas las fechas con hora se guardan y se leen como UTC.
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcConverter>();
+
         // Enums como texto: la base es legible ("EnReparto" en vez de 3) y reordenar
         // el enum no corrompe datos.
         configurationBuilder.Properties<EstadoEnvio>().HaveConversion<string>().HaveMaxLength(20);

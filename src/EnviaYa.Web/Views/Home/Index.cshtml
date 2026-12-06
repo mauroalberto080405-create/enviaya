@@ -1,8 +1,191 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model InicioViewModel
+@{
+    ViewData["Title"] = "Envíos en Lima con rastreo en línea";
+    var diasEstandarMin = Model.Zonas.Min(z => z.Estandar.DiasEntrega);
+    var diasEstandarMax = Model.Zonas.Max(z => z.Estandar.DiasEntrega);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- ================= Hero con buscador ================= -->
+<section class="hero pt-4 pt-lg-5 pb-5" id="inicio">
+    <div class="container pb-4 pb-lg-5">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="hero-chip mb-3"><i class="bi bi-lightning-charge-fill text-warning" aria-hidden="true"></i>Express: entrega el siguiente día hábil</span>
+                <h1 class="mb-3">Tus envíos en Lima, <span style="color: var(--ey-naranja)">a tiempo</span> y siempre a la vista.</h1>
+                <p class="lead mb-4">Recogemos, transportamos y entregamos tus paquetes en Lima Metropolitana y el Callao. Sigue cada paso con tu código de rastreo.</p>
+
+                <partial name="_Buscador" model="new BuscadorViewModel(Rapido: true)" />
+                <p class="small mt-2 mb-0" style="color: #d5e0f7">
+                    ¿No tienes un código? Prueba con
+                    <a class="link-light fw-semibold" href="/rastreo/EY-2026-000001" data-ejemplo="EY-2026-000001">EY-2026-000001</a>
+                </p>
+                <div id="resultado-rastreo" class="mt-3" aria-live="polite" hidden></div>
+            </div>
+            <div class="col-lg-6 text-center d-none d-md-block">
+                <partial name="_IlustracionCamion" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= Beneficios ================= -->
+<div class="container" style="margin-top: -2.5rem; position: relative">
+    <div class="tarjeta p-4">
+        <div class="row g-4 text-center text-md-start">
+            <div class="col-md-4 d-flex flex-column flex-md-row align-items-center gap-3">
+                <span class="icono-redondo"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                <div><p class="fw-semibold mb-0">Rastreo en línea</p><p class="small texto-suave mb-0">Cada cambio de estado queda registrado con fecha y hora.</p></div>
+            </div>
+            <div class="col-md-4 d-flex flex-column flex-md-row align-items-center gap-3">
+                <span class="icono-redondo naranja"><i class="bi bi-lightning-charge" aria-hidden="true"></i></span>
+                <div><p class="fw-semibold mb-0">Express al día siguiente</p><p class="small texto-suave mb-0">Entrega el siguiente día hábil en toda la ciudad.</p></div>
+            </div>
+            <div class="col-md-4 d-flex flex-column flex-md-row align-items-center gap-3">
+                <span class="icono-redondo"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                <div><p class="fw-semibold mb-0">Entrega confirmada</p><p class="small texto-suave mb-0">Registramos quién recibió tu paquete.</p></div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- ================= Servicios ================= -->
+<section class="seccion" id="servicios">
+    <div class="container">
+        <div class="text-center mb-5">
+            <p class="eyebrow mb-2">Servicios</p>
+            <h2 class="seccion-titulo">Elige la velocidad que necesitas</h2>
+        </div>
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <article class="tarjeta servicio-card p-4 p-lg-5 h-100">
+                    <span class="icono-redondo mb-3"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                    <h3 class="h4">@TipoServicio.Estandar.Texto()</h3>
+                    <p class="texto-suave">Para envíos sin apuro, al mejor precio.</p>
+                    <p class="mb-1 texto-suave small">Desde</p>
+                    <p class="precio mb-3">@Formato.Soles(Model.DesdeEstandar)</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Entrega en @diasEstandarMin a @diasEstandarMax días hábiles</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Incluye el primer kilo</li>
+                        <li><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Rastreo en línea</li>
+                    </ul>
+                </article>
+            </div>
+            <div class="col-md-6 col-lg-5">
+                <article class="tarjeta servicio-card destacado p-4 p-lg-5 h-100 position-relative">
+                    <span class="badge rounded-pill text-bg-warning position-absolute top-0 end-0 m-3">Más rápido</span>
+                    <span class="icono-redondo naranja mb-3"><i class="bi bi-lightning-charge" aria-hidden="true"></i></span>
+                    <h3 class="h4">@TipoServicio.Express.Texto()</h3>
+                    <p class="texto-suave">Cuando tu paquete tiene que llegar ya.</p>
+                    <p class="mb-1 texto-suave small">Desde</p>
+                    <p class="precio mb-3">@Formato.Soles(Model.DesdeExpress)</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Entrega el siguiente día hábil</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Incluye el primer kilo</li>
+                        <li><i class="bi bi-check2 text-success me-2" aria-hidden="true"></i>Prioridad en ruta</li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= Cómo funciona ================= -->
+<section class="seccion pt-0" id="como-funciona">
+    <div class="container">
+        <div class="text-center mb-5">
+            <p class="eyebrow mb-2">Cómo funciona</p>
+            <h2 class="seccion-titulo">De tu puerta a su destino en 4 pasos</h2>
+        </div>
+        <ol class="row g-4 list-unstyled mb-0">
+            <li class="col-sm-6 col-lg-3">
+                <div class="tarjeta p-4 h-100">
+                    <span class="paso-numero mb-3">1</span>
+                    <h3 class="h6">Registramos tu envío</h3>
+                    <p class="small texto-suave mb-0">Calculamos el costo al instante y te damos un código de rastreo.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="tarjeta p-4 h-100">
+                    <span class="paso-numero mb-3">2</span>
+                    <h3 class="h6">Lo recogemos</h3>
+                    <p class="small texto-suave mb-0">Pasamos por tu paquete y lo llevamos a nuestro centro de distribución.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="tarjeta p-4 h-100">
+                    <span class="paso-numero mb-3">3</span>
+                    <h3 class="h6">Sale a reparto</h3>
+                    <p class="small texto-suave mb-0">Un repartidor de la zona lo lleva al distrito de destino.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="tarjeta p-4 h-100">
+                    <span class="paso-numero mb-3">4</span>
+                    <h3 class="h6">Entregamos y confirmamos</h3>
+                    <p class="small texto-suave mb-0">Registramos quién lo recibió y el estado cambia a «Entregado».</p>
+                </div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<!-- ================= Tarifas por zona (desde la base de datos) ================= -->
+<section class="seccion pt-0" id="tarifas">
+    <div class="container">
+        <div class="text-center mb-5">
+            <p class="eyebrow mb-2">Tarifas</p>
+            <h2 class="seccion-titulo">Precios claros por zona</h2>
+            <p class="texto-suave mb-0">El precio base incluye el primer kilo. Cada kilo iniciado adicional suma el monto indicado.</p>
+        </div>
+        <div class="tarjeta p-2 p-md-3">
+            <div class="table-responsive">
+                <table class="table tabla-ey align-middle">
+                    <caption class="small texto-suave px-2">Tarifas ficticias en soles (S/). Días hábiles de lunes a sábado.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Zona</th>
+                            <th scope="col">Distritos</th>
+                            <th scope="col">@TipoServicio.Estandar.Texto()</th>
+                            <th scope="col">@TipoServicio.Express.Texto()</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var zona in Model.Zonas)
+                        {
+                            <tr>
+                                <th scope="row" class="text-nowrap">@zona.Zona.Texto()</th>
+                                <td style="min-width: 220px">
+                                    @foreach (var distrito in zona.Distritos)
+                                    {
+                                        <span class="chip-distrito">@distrito</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    <strong>@Formato.Soles(zona.Estandar.PrecioBase)</strong>
+                                    <span class="small texto-suave d-block">+ @Formato.Soles(zona.Estandar.PrecioKgAdicional)/kg · @zona.Estandar.DiasEntrega días</span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <strong>@Formato.Soles(zona.Express.PrecioBase)</strong>
+                                    <span class="small texto-suave d-block">+ @Formato.Soles(zona.Express.PrecioKgAdicional)/kg · @zona.Express.DiasEntrega día</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= Llamado final ================= -->
+<section class="container">
+    <div class="hero rounded-4 p-4 p-lg-5 text-center">
+        <h2 class="h3 mb-2">¿Ya enviaste tu paquete?</h2>
+        <p class="lead mb-4">Ingresa tu código y mira dónde está ahora mismo.</p>
+        <a class="btn btn-primary btn-lg" href="#inicio"><i class="bi bi-search me-2" aria-hidden="true"></i>Rastrear mi envío</a>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/rastreo-rapido.js" asp-append-version="true"></script>
+}

@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<ICotizacionService, CotizacionService>();
         services.AddScoped<IEnvioService, EnvioService>();
         services.AddScoped<IRastreoService, RastreoService>();
+        services.AddScoped<ICatalogoService, CatalogoService>();
         services.AddScoped<InicializadorDatos>();
 
         return services;

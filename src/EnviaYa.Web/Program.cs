@@ -1,7 +1,13 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.Extensions.WebEncoders;
 using EnviaYa.Core.Entidades;
 using EnviaYa.Infrastructure;
 using EnviaYa.Infrastructure.Datos;
+using EnviaYa.Web.Configuracion;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +40,11 @@ builder.Services.ConfigureApplicationCookie(o =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddLimiteTasa();
+
+// Razor escapa el HTML siempre (anti-XSS), pero por defecto también convierte tildes y eñes
+// en entidades (&#xED;). Permitir todo Unicode mantiene la protección y deja el HTML legible.
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 var app = builder.Build();
 
@@ -55,8 +66,32 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// 404, 403, 429… muestran una página con el diseño del sitio (si la respuesta no tiene cuerpo).
+app.UseStatusCodePagesWithReExecute("/estado/{0}");
+
 app.UseHttpsRedirection();
+
+// Cabeceras de seguridad básicas para todas las respuestas.
+app.Use(async (contexto, siguiente) =>
+{
+    var cabeceras = contexto.Response.Headers;
+    cabeceras.XContentTypeOptions = "nosniff";
+    cabeceras.XFrameOptions = "DENY";
+    cabeceras["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await siguiente();
+});
+
+// Fechas, números y moneda en formato peruano (S/ 14.00, "02 dic 2026").
+var peru = new CultureInfo("es-PE");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(peru),
+    SupportedCultures = [peru],
+    SupportedUICultures = [peru]
+});
+
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -69,3 +104,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
+// Permite que las pruebas de integración usen WebApplicationFactory<Program>.
+public partial class Program;

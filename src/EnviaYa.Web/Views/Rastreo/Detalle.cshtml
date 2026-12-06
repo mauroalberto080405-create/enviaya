@@ -1,0 +1,67 @@
+@model RastreoInfo
+@{
+    ViewData["Title"] = $"Envío {Model.Codigo}";
+}
+<div class="container py-4 py-lg-5" style="max-width: 880px">
+    <a asp-controller="Rastreo" asp-action="Index" class="small text-decoration-none">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Buscar otro envío
+    </a>
+
+    <section class="tarjeta p-4 p-lg-5 mt-3" aria-labelledby="titulo-envio">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <p class="small texto-suave mb-1">Código de rastreo</p>
+                <h1 id="titulo-envio" class="h2 mb-0 d-flex align-items-center gap-2">
+                    @Model.Codigo
+                    <button type="button" class="btn btn-sm btn-tema" data-copiar="@Model.Codigo" aria-label="Copiar código">
+                        <i class="bi bi-copy" aria-hidden="true"></i>
+                    </button>
+                </h1>
+            </div>
+            <partial name="_EstadoBadge" model="Model.EstadoActual" />
+        </div>
+
+        @if (Model.Anulado)
+        {
+            <div class="alert alert-danger d-flex gap-2 align-items-center" role="alert">
+                <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+                Este envío fue anulado. Si tienes dudas, comunícate con quien te lo envió.
+            </div>
+        }
+
+        <dl class="row g-3 mb-4">
+            <div class="col-sm-4">
+                <dt class="small texto-suave fw-normal">Servicio</dt>
+                <dd class="fw-semibold mb-0">@Model.TipoServicio.Texto()</dd>
+            </div>
+            <div class="col-sm-4">
+                <dt class="small texto-suave fw-normal">Destino</dt>
+                <dd class="fw-semibold mb-0"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Distrito</dd>
+            </div>
+            <div class="col-sm-4">
+                @if (Model.FechaEntrega is { } entregado)
+                {
+                    <dt class="small texto-suave fw-normal">Entregado</dt>
+                    <dd class="fw-semibold mb-0 text-success">@Formato.FechaHora(entregado)</dd>
+                }
+                else
+                {
+                    <dt class="small texto-suave fw-normal">Entrega estimada</dt>
+                    <dd class="fw-semibold mb-0">@Formato.Fecha(Model.FechaEntregaEstimada)</dd>
+                }
+            </div>
+        </dl>
+
+        <partial name="_Progreso" model="Model.EstadoActual" />
+    </section>
+
+    <section class="tarjeta p-4 p-lg-5 mt-4" aria-labelledby="titulo-historial">
+        <h2 id="titulo-historial" class="h5 mb-4">Historial del envío</h2>
+        <partial name="_Timeline" model="Model.Eventos" />
+    </section>
+
+    <p class="small texto-suave mt-3 mb-0">
+        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+        Por tu privacidad, aquí no mostramos nombres, teléfonos ni la dirección exacta.
+    </p>
+</div>
