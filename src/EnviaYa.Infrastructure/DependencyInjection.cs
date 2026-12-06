@@ -1,6 +1,7 @@
 using EnviaYa.Core.Servicios;
 using EnviaYa.Infrastructure.Correo;
 using EnviaYa.Infrastructure.Datos;
+using EnviaYa.Infrastructure.Documentos;
 using EnviaYa.Infrastructure.Servicios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IRastreoService, RastreoService>();
         services.AddScoped<ICatalogoService, CatalogoService>();
         services.AddScoped<IPanelService, PanelService>();
+        services.AddSingleton<IGuiaPdfService, GuiaPdfService>();
         services.AddScoped<InicializadorDatos>();
 
         return services;
@@ -52,6 +54,9 @@ public static class DependencyInjection
         services.AddSingleton<ColaCorreos>();
         services.AddSingleton<IColaCorreos>(sp => sp.GetRequiredService<ColaCorreos>());
         services.AddHostedService<TrabajadorCorreos>();
+
+        // Avisos al destinatario por cambio de estado. Necesita IEnlacesPublicos, que registra la capa web.
+        services.AddScoped<INotificadorEnvios, NotificadorEnvios>();
 
         return services;
     }

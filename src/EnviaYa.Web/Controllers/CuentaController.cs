@@ -25,7 +25,7 @@ public class CuentaController(
     UserManager<Usuario> usuarios,
     IColaCorreos correos,
     IOptions<DataProtectionTokenProviderOptions> opcionesToken,
-    IConfiguration configuracion,
+    IEnlacesPublicos enlaces,
     TimeProvider reloj,
     ILogger<CuentaController> logger) : Controller
 {
@@ -112,7 +112,7 @@ public class CuentaController(
             // El token de Identity va firmado con Data Protection e incluye el "security stamp" del
             // usuario: al cambiar la contraseña el stamp cambia y el enlace deja de servir (un solo uso).
             var token = await usuarios.GeneratePasswordResetTokenAsync(usuario);
-            var enlace = EnlaceAbsoluto(Url.Action(nameof(RestablecerContrasena), new
+            var enlace = enlaces.Absoluto(Url.Action(nameof(RestablecerContrasena), new
             {
                 id = usuario.Id,
                 token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)) // seguro dentro de una URL
@@ -228,18 +228,6 @@ public class CuentaController(
     [HttpGet]
     [AllowAnonymous]
     public IActionResult AccesoDenegado() => RedirectToAction("Estado", "Home", new { codigo = StatusCodes.Status403Forbidden });
-
-    /// <summary>
-    /// Arma la URL completa del enlace. Si está configurada "App:UrlPublica" se usa esa base y no
-    /// la cabecera Host de la petición: así nadie puede forzar un correo con un enlace hacia su dominio
-    /// (ataque "host header poisoning") para robar el token.
-    /// </summary>
-    private string EnlaceAbsoluto(string rutaRelativa)
-    {
-        var basePublica = configuracion["App:UrlPublica"];
-        var raiz = string.IsNullOrWhiteSpace(basePublica) ? $"{Request.Scheme}://{Request.Host}{Request.PathBase}" : basePublica;
-        return raiz.TrimEnd('/') + rutaRelativa;
-    }
 
     /// <summary>Decodifica el enlace del correo; (null, null) si está incompleto, alterado o la cuenta no puede usarlo.</summary>
     private async Task<(Usuario? Usuario, string? Token)> LeerEnlaceAsync(string? id, string? token)

@@ -3,9 +3,11 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 using EnviaYa.Core.Entidades;
+using EnviaYa.Core.Servicios;
 using EnviaYa.Infrastructure;
 using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Web.Configuracion;
+using EnviaYa.Web.Presentacion;
 using EnviaYa.Web.Seguridad;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
@@ -20,6 +22,8 @@ var cadenaConexion = builder.Configuration.GetConnectionString("EnviaYa")
 builder.Services.AddInfraestructura(cadenaConexion);
 builder.Services.AddCorreo(builder.Configuration);
 builder.Services.AddCaptcha(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IEnlacesPublicos, EnlacesPublicos>(); // URLs absolutas para correos, QR y PDF
 
 builder.Services
     .AddIdentity<Usuario, IdentityRole>(o =>

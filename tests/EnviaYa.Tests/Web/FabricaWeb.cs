@@ -30,6 +30,7 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing"); // sin datos de demo ni user secrets
         builder.UseSetting("ConnectionStrings:EnviaYa", "no-se-usa"); // se reemplaza abajo por SQLite
+        builder.UseSetting("App:UrlPublica", UrlPublica); // como en producción: los enlaces no dependen de la petición
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<EnviaYaDbContext>>();
@@ -73,7 +74,8 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
     /// Registra un envío, lo asigna al repartidor y lo lleva hasta <paramref name="estado"/>
     /// (Recogido, EnTransito o EnReparto) usando el servicio real. Devuelve id y código.
     /// </summary>
-    public async Task<(int Id, string Codigo)> CrearEnvioAsignadoAsync(string emailRepartidor, EstadoEnvio estado = EstadoEnvio.EnReparto)
+    public async Task<(int Id, string Codigo)> CrearEnvioAsignadoAsync(
+        string emailRepartidor, EstadoEnvio estado = EstadoEnvio.EnReparto, string? emailDestinatario = null)
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<EnviaYaDbContext>();
@@ -84,7 +86,7 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
         var repartidorId = (await db.Users.SingleAsync(u => u.Email == emailRepartidor)).Id;
 
         var envios = scope.ServiceProvider.GetRequiredService<IEnvioService>();
-        var envio = (await envios.CrearAsync(BaseDatosPrueba.DatosValidos(), gestor)).Valor!;
+        var envio = (await envios.CrearAsync(BaseDatosPrueba.DatosValidos() with { DestinatarioEmail = emailDestinatario }, gestor)).Valor!;
         Assert.True((await envios.CambiarEstadoAsync(envio.Id, new CambioEstado(EstadoEnvio.Recogido), gestor)).Exito);
         Assert.True((await envios.AsignarRepartidorAsync(envio.Id, repartidorId, gestor)).Exito);
         foreach (var siguiente in new[] { EstadoEnvio.EnTransito, EstadoEnvio.EnReparto }.Where(e => e <= estado))
@@ -103,6 +105,8 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
     }
 
     public const string ContrasenaPrueba = "Prueba#2026";
+
+    public const string UrlPublica = "https://enviaya.test";
 
     /// <summary>Crea un empleado real con Identity (contraseña con hash) y devuelve su correo.</summary>
     public async Task<string> CrearEmpleadoAsync(string rol)

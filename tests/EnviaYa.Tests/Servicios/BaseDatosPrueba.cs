@@ -36,8 +36,11 @@ public sealed class BaseDatosPrueba : IDisposable
     public EnviaYaDbContext CrearContexto() =>
         new(new DbContextOptionsBuilder<EnviaYaDbContext>().UseSqlite(conexion).Options);
 
+    /// <summary>Avisos de cambio de estado que "envió" el servicio.</summary>
+    public NotificadorPrueba Notificador { get; } = new();
+
     public EnvioService CrearEnvioService(EnviaYaDbContext db) =>
-        new(db, new CotizacionService(db, new TarifaService()), Reloj);
+        new(db, new CotizacionService(db, new TarifaService()), Notificador, Reloj);
 
     public async Task<UsuarioActual> CrearUsuarioAsync(string rol, bool activo = true)
     {
@@ -76,6 +79,14 @@ public sealed class BaseDatosPrueba : IDisposable
         Observaciones: null);
 
     public void Dispose() => conexion.Dispose();
+}
+
+/// <summary>Registra los avisos en vez de mandarlos (el estado se copia: la entidad sigue cambiando).</summary>
+public sealed class NotificadorPrueba : INotificadorEnvios
+{
+    public List<(int EnvioId, EstadoEnvio Estado)> Avisos { get; } = [];
+
+    public void EstadoCambiado(Envio envio) => Avisos.Add((envio.Id, envio.Estado));
 }
 
 /// <summary>Reloj congelado para que los tests no dependan de la fecha real.</summary>

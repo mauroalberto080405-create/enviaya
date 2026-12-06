@@ -4,11 +4,13 @@ using EnviaYa.Core.Enums;
 using EnviaYa.Core.Modelos;
 using EnviaYa.Core.Reglas;
 using EnviaYa.Core.Servicios;
+using EnviaYa.Infrastructure.Documentos;
 using EnviaYa.Web.Presentacion;
 using EnviaYa.Web.Seguridad;
 using EnviaYa.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace EnviaYa.Web.Controllers;
 
@@ -18,7 +20,12 @@ namespace EnviaYa.Web.Controllers;
 /// Las reglas (costo, estados, permisos por recurso) viven en EnvioService.
 /// </summary>
 [Authorize(Roles = RolesSistema.Gestores)]
-public class EnviosController(IEnvioService envios, ICatalogoService catalogo, TimeProvider reloj) : Controller
+public class EnviosController(
+    IEnvioService envios,
+    ICatalogoService catalogo,
+    IGuiaPdfService guias,
+    IEnlacesPublicos enlaces,
+    TimeProvider reloj) : Controller
 {
     private const int TamanoPagina = 15;
     private const int MaxFilasExportacion = 5000;
@@ -109,8 +116,29 @@ public class EnviosController(IEnvioService envios, ICatalogoService catalogo, T
             Eventos = envio.Eventos.Select(EventoLinea.Desde).ToList(),
             Siguientes = TransicionesEstado.Siguientes(envio.Estado),
             Repartidores = await catalogo.ListarRepartidoresAsync(soloActivos: true, ct),
-            EsAdmin = usuario.EsAdmin
+            EsAdmin = usuario.EsAdmin,
+            QrSvg = CodigoQr.Svg(enlaces.Rastreo(envio.Codigo))
         });
+    }
+
+    /// <summary>Guía de envío en PDF. Se abre en el visor del navegador, desde donde se imprime.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Guia(int id, CancellationToken ct)
+    {
+        var resultado = await envios.ObtenerAsync(id, User.ComoUsuarioActual(), ct);
+        if (!resultado.Exito)
+        {
+            return ResultadoHttp(resultado);
+        }
+
+        var envio = resultado.Valor!;
+        var pdf = guias.Generar(envio, enlaces.Rastreo(envio.Codigo));
+
+        // "inline" para verla e imprimirla; el nombre se usa si se descarga.
+        Response.Headers.ContentDisposition =
+            new ContentDispositionHeaderValue("inline") { FileNameStar = $"guia-{envio.Codigo}.pdf" }.ToString();
+        Response.Headers.CacheControl = "no-store"; // trae datos personales: que no quede en cachés compartidas
+        return File(pdf, "application/pdf");
     }
 
     [HttpGet]

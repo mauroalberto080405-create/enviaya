@@ -66,6 +66,9 @@ public sealed class EnvioDetalleViewModel
     public required IReadOnlyList<UsuarioResumen> Repartidores { get; init; }
     public required bool EsAdmin { get; init; }
 
+    /// <summary>QR (SVG generado por QRCoder, sin datos del usuario) que lleva al rastreo público.</summary>
+    public required string QrSvg { get; init; }
+
     public bool Activo => !Envio.Anulado && !TransicionesEstado.EsFinal(Envio.Estado);
     public bool PuedeEditar => Activo;
     public bool PuedeAsignar => Activo;

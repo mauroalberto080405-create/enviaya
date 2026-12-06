@@ -181,6 +181,15 @@
                     }
                 </section>
 
+                <section class="tarjeta p-4 text-center" aria-labelledby="titulo-qr">
+                    <h2 id="titulo-qr" class="h6 mb-3 text-start">Código QR</h2>
+                    <div class="qr-envio mx-auto mb-2" role="img" aria-label="Código QR que abre el rastreo público de @e.Codigo">@Html.Raw(Model.QrSvg)</div>
+                    <p class="small texto-suave mb-3">Lleva al rastreo público. También va impreso en la guía.</p>
+                    <a asp-action="Guia" asp-route-id="@e.Id" target="_blank" rel="noopener" class="btn btn-primary w-100">
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir guía (PDF)
+                    </a>
+                </section>
+
                 <section class="tarjeta p-4" aria-label="Más acciones">
                     <div class="d-grid gap-2">
                         @if (Model.PuedeEditar)

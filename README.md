@@ -5,8 +5,8 @@
 **ES** · Sistema web interno para una empresa de courier **ficticia** de Lima: registra envíos, calcula su costo, los asigna a repartidores, guarda cada cambio de estado y permite que el cliente rastree su paquete con un código.
 **EN** · Internal web system for a **fictional** Lima courier company: register shipments, price them, assign couriers, audit every status change, and let customers track packages by code.
 
-> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo, captcha, vista móvil del repartidor y dashboard. Siguiente: guía en PDF con QR y avisos por correo.
-> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset, captcha, mobile courier view and dashboard. Next: PDF label with QR and status emails.
+> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo, captcha, vista móvil del repartidor, dashboard, guía en PDF con QR y avisos por correo al destinatario. Siguiente: capturas, video y despliegue.
+> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset, captcha, mobile courier view, dashboard, PDF shipping label with QR and status emails. Next: screenshots, video and deployment.
 
 ## Stack
 
@@ -16,6 +16,7 @@
 | Datos | Entity Framework Core 10 (Code First + migraciones), SQL Server |
 | Seguridad | ASP.NET Core Identity (roles Admin, Operador, Repartidor), Cloudflare Turnstile |
 | Correo | MailKit (SMTP, p. ej. Gmail) con cola en segundo plano (`BackgroundService` + `Channel`) |
+| Documentos | QuestPDF (guía en PDF, licencia Community) y QRCoder (QR en SVG) |
 | Pruebas | xUnit + SQLite en memoria + `WebApplicationFactory` · GitHub Actions |
 
 ## Arquitectura
@@ -55,6 +56,14 @@ tests/
 - `/Envios/Crear` y `/Envios/Editar/{id}`: formulario con validación en cliente y servidor (DataAnnotations) y **costo en vivo** con `fetch` a `GET /api/tarifas/calcular` (debounce y `AbortController`). El costo definitivo siempre lo recalcula el servidor.
 - `/Envios/Detalle/{id}`: datos completos, línea de tiempo con quién hizo cada cambio, cambio de estado, asignación de repartidor y anulación (solo Admin, con confirmación).
 - Login con ASP.NET Core Identity, bloqueo tras 5 intentos, protección contra *open redirect* y token anti-CSRF obligatorio en todos los `POST` (filtro global).
+
+### Guía en PDF y avisos al destinatario
+
+- En el detalle de cada envío hay un **código QR** que abre el rastreo público y el botón **Imprimir guía (PDF)**: una etiqueta de 10 × 15 cm (el formato de las impresoras térmicas de courier) generada con **QuestPDF**, con el destinatario en grande, código, QR, peso, servicio y costo. Si el envío está anulado, la guía lo dice en rojo.
+- El QR se genera con **QRCoder** como **SVG**: es vectorial (se imprime nítido) y no depende de `System.Drawing`, que no funciona en Linux.
+- La guía se sirve con `Content-Disposition: inline` (se abre en el visor del navegador para imprimir) y `Cache-Control: no-store`, porque trae datos personales.
+- Si el destinatario dejó su correo, recibe un aviso cuando su envío **sale a reparto** y cuando se **entrega** (con el nombre de quien lo recibió). El aviso sale de la misma cola de correos, **después** de guardar el cambio, así que nunca avisa de algo que no quedó registrado; y si el aviso falla, el cambio de estado no se cae.
+- Los enlaces de los correos y del QR usan `App:UrlPublica` cuando está configurada, no la cabecera `Host` de la petición.
 
 ### Dashboard (Admin y Operador)
 
@@ -126,7 +135,8 @@ Los correos usan el dominio reservado `.example`; no corresponden a personas rea
 
 ## Limitaciones conocidas / Known limitations
 
-- Aún faltan la guía en PDF con QR y los avisos por correo al cambiar de estado (fase siguiente).
+- Para que el QR y los correos apunten al dominio real hay que configurar `App:UrlPublica` al desplegar; sin ella se usa la URL de la petición (útil en local).
+- El destinatario no puede darse de baja de los avisos por correo (en un sistema real haría falta).
 - El dashboard no se actualiza solo: muestra el estado al cargar la página. Los gráficos necesitan acceso al CDN de jsDelivr; si no carga, las cifras y las tablas de datos siguen disponibles.
 - La vista del repartidor no funciona sin conexión (no es una PWA) y no guarda foto ni firma de la entrega, solo el nombre de quien recibe.
 - Si se desactiva a un empleado con la sesión abierta, su cookie sigue siendo válida hasta la siguiente validación del *security stamp* (5 min).

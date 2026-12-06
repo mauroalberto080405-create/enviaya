@@ -92,6 +92,55 @@ public sealed partial class PanelEnviosTests(FabricaWeb fabrica) : IClassFixture
         Assert.Equal("/Panel", Destino(respuesta)); // no hay "open redirect"
     }
 
+    // ---------- Guía en PDF y QR ----------
+
+    [Fact]
+    public async Task Guia_Gestor_DescargaElPdfParaVerEImprimir()
+    {
+        var envio = await fabrica.CrearEnvioAsignadoAsync(await fabrica.CrearEmpleadoAsync(RolesSistema.Repartidor));
+        var cliente = await ClienteConSesionAsync(RolesSistema.Operador);
+
+        var respuesta = await cliente.GetAsync($"/Envios/Guia/{envio.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("application/pdf", respuesta.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("inline", respuesta.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Contains($"guia-{envio.Codigo}.pdf", respuesta.Content.Headers.ContentDisposition?.FileNameStar);
+        Assert.True(respuesta.Headers.CacheControl?.NoStore);
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(await respuesta.Content.ReadAsByteArrayAsync()));
+    }
+
+    [Fact]
+    public async Task Guia_EnvioInexistente_404()
+    {
+        var cliente = await ClienteConSesionAsync(RolesSistema.Admin);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/Envios/Guia/999999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Guia_Repartidor_AccesoDenegado()
+    {
+        var cliente = await ClienteConSesionAsync(RolesSistema.Repartidor);
+
+        var respuesta = await cliente.GetAsync("/Envios/Guia/1");
+
+        Assert.Contains("/Cuenta/AccesoDenegado", Destino(respuesta));
+    }
+
+    [Fact]
+    public async Task Detalle_MuestraQrYBotonDeGuia()
+    {
+        var envio = await fabrica.CrearEnvioAsignadoAsync(await fabrica.CrearEmpleadoAsync(RolesSistema.Repartidor));
+        var cliente = await ClienteConSesionAsync(RolesSistema.Operador);
+
+        var html = await cliente.GetStringAsync($"/Envios/Detalle/{envio.Id}");
+
+        Assert.Contains("class=\"qr-envio", html);
+        Assert.Contains("<svg", html);
+        Assert.Contains($"href=\"/Envios/Guia/{envio.Id}\"", html);
+    }
+
     [Fact]
     public async Task Repartidor_NoEntraAlPanelDeGestion()
     {

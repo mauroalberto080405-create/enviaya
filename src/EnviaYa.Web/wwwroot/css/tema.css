@@ -444,3 +444,7 @@ a.cifra:hover { border-color: var(--ey-naranja); transform: translateY(-1px); }
 .grafico-alto { height: 280px; }
 .panel details > summary { cursor: pointer; color: var(--ey-texto-suave); }
 @media (prefers-reduced-motion: reduce) { a.cifra:hover { transform: none; } }
+
+/* ---- QR del detalle del envío: siempre negro sobre blanco (también en modo oscuro) para que se pueda escanear ---- */
+.qr-envio { width: 168px; padding: 8px; background: #fff; border-radius: .75rem; border: 1px solid var(--ey-borde); }
+.qr-envio svg { display: block; width: 100%; height: auto; }

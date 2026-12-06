@@ -151,6 +151,28 @@ public sealed partial class DashboardYEntregasTests(FabricaWeb fabrica) : IClass
     }
 
     [Fact]
+    public async Task Marcar_Entregado_AvisaAlDestinatarioPorCorreo()
+    {
+        var yo = await fabrica.CrearEmpleadoAsync(RolesSistema.Repartidor);
+        var destinatario = $"cliente-{Guid.NewGuid():N}@correo.example";
+        var envio = await fabrica.CrearEnvioAsignadoAsync(yo, emailDestinatario: destinatario);
+        var (cliente, _) = await IniciarSesionAsync(yo);
+
+        await MarcarAsync(cliente, new()
+        {
+            ["Id"] = envio.Id.ToString(),
+            ["Estado"] = nameof(EstadoEnvio.Entregado),
+            ["RecibidoPor"] = "Rosa Quispe"
+        });
+
+        // Llegan los dos avisos: al salir a reparto (lo hizo el operador) y al entregarse.
+        await fabrica.Buzon.EsperarAsync(destinatario, "está en camino");
+        var entregado = await fabrica.Buzon.EsperarAsync(destinatario, "fue entregado");
+        Assert.Contains("Rosa Quispe", entregado.Texto);
+        Assert.Contains($"{FabricaWeb.UrlPublica}/rastreo/{envio.Codigo}", entregado.Texto); // URL absoluta, no relativa
+    }
+
+    [Fact]
     public async Task Marcar_EntregadoSinNombre_NoCambiaElEstado()
     {
         var yo = await fabrica.CrearEmpleadoAsync(RolesSistema.Repartidor);

@@ -64,6 +64,62 @@ public static class PlantillasCorreo
         return new MensajeCorreo(para, "Tu contraseña de EnvíaYa cambió", html, texto);
     }
 
+    /// <summary>Al destinatario cuando su paquete sale a reparto.</summary>
+    public static MensajeCorreo EnvioEnReparto(string para, string nombre, string codigo, string enlaceRastreo)
+    {
+        var html = Envolver(
+            "Tu paquete está en camino",
+            $"""
+            <p style="margin:0 0 16px">Hola {H(nombre)}:</p>
+            <p style="margin:0 0 16px">Tu envío <strong>{H(codigo)}</strong> salió a reparto y llegará hoy.
+            Ten a mano tu documento: el repartidor anotará el nombre de quien lo recibe.</p>
+            {Boton(enlaceRastreo, "Seguir mi envío")}
+            """);
+
+        var texto = $"""
+            Hola {nombre}:
+
+            Tu envío {codigo} salió a reparto y llegará hoy.
+            Ten a mano tu documento: el repartidor anotará el nombre de quien lo recibe.
+
+            Síguelo aquí: {enlaceRastreo}
+            """;
+
+        return new MensajeCorreo(para, $"Tu envío {codigo} está en camino", html, texto);
+    }
+
+    /// <summary>Al destinatario cuando se registra la entrega: si no la reconoce, puede avisar.</summary>
+    public static MensajeCorreo EnvioEntregado(string para, string nombre, string codigo, string recibidoPor, string fechaHora, string enlaceRastreo)
+    {
+        var html = Envolver(
+            "Tu paquete fue entregado",
+            $"""
+            <p style="margin:0 0 16px">Hola {H(nombre)}:</p>
+            <p style="margin:0 0 16px">Tu envío <strong>{H(codigo)}</strong> se entregó el {H(fechaHora)}
+            y lo recibió <strong>{H(recibidoPor)}</strong>.</p>
+            {Boton(enlaceRastreo, "Ver el detalle")}
+            <p style="margin:0;font-size:13px;color:#5b6478">Si no reconoces esta entrega, comunícate con nosotros
+            indicando el código del envío.</p>
+            """);
+
+        var texto = $"""
+            Hola {nombre}:
+
+            Tu envío {codigo} se entregó el {fechaHora} y lo recibió {recibidoPor}.
+            Detalle: {enlaceRastreo}
+
+            Si no reconoces esta entrega, comunícate con nosotros indicando el código del envío.
+            """;
+
+        return new MensajeCorreo(para, $"Tu envío {codigo} fue entregado", html, texto);
+    }
+
+    private static string Boton(string enlace, string texto) => $"""
+        <p style="margin:24px 0;text-align:center">
+          <a href="{H(enlace)}" style="background:#FF7A00;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 28px;border-radius:999px;display:inline-block">{H(texto)}</a>
+        </p>
+        """;
+
     private static string Envolver(string titulo, string cuerpo) => $"""
         <!DOCTYPE html>
         <html lang="es">

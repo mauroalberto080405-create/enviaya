@@ -141,7 +141,7 @@ public sealed class BusquedaEnviosTests : IDisposable
     {
         var (operador, codigos) = await CrearEnviosAsync(1); // hoy: 2 dic 2026, 10:00 en Lima
         // Otro registrado hace 3 días, con un reloj distinto.
-        var antes = new EnvioService(db, new CotizacionService(db, new TarifaService()), new RelojFijo(BaseDatosPrueba.Ahora.AddDays(-3)));
+        var antes = new EnvioService(db, new CotizacionService(db, new TarifaService()), bd.Notificador, new RelojFijo(BaseDatosPrueba.Ahora.AddDays(-3)));
         var viejo = await antes.CrearAsync(BaseDatosPrueba.DatosValidos(), operador);
 
         var deHoy = (await servicio.BuscarAsync(new FiltroEnvios { Desde = new DateOnly(2026, 12, 2) }, operador)).Valor!;

@@ -9,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnviaYa.Infrastructure.Servicios;
 
-public class EnvioService(EnviaYaDbContext db, ICotizacionService cotizador, TimeProvider reloj) : IEnvioService
+public class EnvioService(
+    EnviaYaDbContext db,
+    ICotizacionService cotizador,
+    INotificadorEnvios notificador,
+    TimeProvider reloj) : IEnvioService
 {
     // Si dos operadores registran a la vez pueden calcular el mismo correlativo;
     // el índice único lo impide y aquí se reintenta con el siguiente número.
@@ -140,6 +144,9 @@ public class EnvioService(EnviaYaDbContext db, ICotizacionService cotizador, Tim
         envio.Estado = cambio.Nuevo;
         db.EventosEnvio.Add(NuevoEvento(cambio.Nuevo, ahora, usuario.Id, descripcion, envio.Id));
         await db.SaveChangesAsync(ct);
+
+        // Después de guardar: si el guardado falla, el cliente no recibe un aviso de algo que no pasó.
+        notificador.EstadoCambiado(envio);
         return Resultado.Ok();
     }
 
