@@ -185,10 +185,12 @@ jobs:
           }
           # Diagnóstico: distinguir "la app no arranca" de "HTTPS no está activo en el panel".
           $http = $url -replace '^https://', 'http://'
+          $soloFaltaHttps = $false
           try {
             $r = Invoke-WebRequest $http -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0 -SkipHttpErrorCheck
             Write-Host "Por HTTP ($http) responde $($r.StatusCode): $($r.Content.Substring(0, [Math]::Min(200, $r.Content.Length)))"
-            if ($r.Content -match 'Healthy') { Write-Error 'La app funciona, pero HTTPS no está activo: activa el certificado SSL del sitio en el panel.'; exit 1 }
+            $soloFaltaHttps = $r.Content -match 'Healthy'
           } catch { Write-Host "Por HTTP tampoco responde: $($_.Exception.Message)" }
+          if ($soloFaltaHttps) { Write-Error 'La app funciona, pero HTTPS no está activo: activa el certificado SSL del sitio en el panel.'; exit 1 }
           Write-Error "El sitio no respondió Healthy en $url"
           exit 1
