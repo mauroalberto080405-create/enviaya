@@ -1,5 +1,6 @@
 using EnviaYa.Core.Entidades;
 using EnviaYa.Core.Enums;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,9 +9,14 @@ namespace EnviaYa.Infrastructure.Datos;
 /// <summary>
 /// Contexto de EF Core. Hereda de IdentityDbContext para que las tablas de usuarios y
 /// roles (AspNetUsers, AspNetRoles…) vivan en la misma base de datos que los envíos.
+/// También guarda las claves de Data Protection (cifran cookies y tokens) para que sobrevivan
+/// a reinicios y redespliegues del servidor.
 /// </summary>
-public class EnviaYaDbContext(DbContextOptions<EnviaYaDbContext> options) : IdentityDbContext<Usuario>(options)
+public class EnviaYaDbContext(DbContextOptions<EnviaYaDbContext> options)
+    : IdentityDbContext<Usuario>(options), IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public DbSet<Envio> Envios => Set<Envio>();
     public DbSet<EventoEnvio> EventosEnvio => Set<EventoEnvio>();
     public DbSet<Distrito> Distritos => Set<Distrito>();

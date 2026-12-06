@@ -109,7 +109,7 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
     public const string UrlPublica = "https://enviaya.test";
 
     /// <summary>Crea un empleado real con Identity (contraseña con hash) y devuelve su correo.</summary>
-    public async Task<string> CrearEmpleadoAsync(string rol)
+    public async Task<string> CrearEmpleadoAsync(string rol, string? email = null)
     {
         using var scope = Services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -119,7 +119,7 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
         }
 
         var usuarios = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
-        var email = $"{rol.ToLowerInvariant()}-{Guid.NewGuid():N}@enviaya.example";
+        email ??= $"{rol.ToLowerInvariant()}-{Guid.NewGuid():N}@enviaya.example";
         var usuario = new Usuario { UserName = email, Email = email, EmailConfirmed = true, NombreCompleto = $"{rol} de prueba", Activo = true };
         var creado = await usuarios.CreateAsync(usuario, ContrasenaPrueba);
         Assert.True(creado.Succeeded, string.Join("; ", creado.Errors.Select(e => e.Description)));

@@ -9,6 +9,8 @@ using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Web.Configuracion;
 using EnviaYa.Web.Presentacion;
 using EnviaYa.Web.Seguridad;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -24,6 +26,28 @@ builder.Services.AddCorreo(builder.Configuration);
 builder.Services.AddCaptcha(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEnlacesPublicos, EnlacesPublicos>(); // URLs absolutas para correos, QR y PDF
+
+// Las claves que cifran cookies y tokens se guardan en la base: así un reinicio o un nuevo
+// despliegue no cierra todas las sesiones ni invalida los enlaces de contraseña ya enviados.
+builder.Services.AddDataProtection()
+    .SetApplicationName("EnviaYa")
+    .PersistKeysToDbContext<EnviaYaDbContext>();
+
+// /salud: para el monitor del hosting o el HEALTHCHECK del contenedor (incluye la conexión a la base).
+builder.Services.AddHealthChecks().AddDbContextCheck<EnviaYaDbContext>("base-de-datos");
+
+// Detrás de un proxy (Azure App Service en Linux, contenedores…) la app recibe HTTP y la IP del proxy.
+// Con "App:DetrasDeProxy" se leen X-Forwarded-Proto/For: HTTPS correcto en los enlaces y límite por IP real.
+var detrasDeProxy = builder.Configuration.GetValue<bool>("App:DetrasDeProxy");
+if (detrasDeProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear(); // la red del proxy la controla el proveedor
+        o.KnownProxies.Clear();
+    });
+}
 
 builder.Services
     .AddIdentity<Usuario, IdentityRole>(o =>
@@ -77,6 +101,11 @@ using (var scope = app.Services.CreateScope())
 
 // ---- Pipeline HTTP (middleware, en lugar de los módulos de System.Web) ----
 
+if (detrasDeProxy)
+{
+    app.UseForwardedHeaders(); // primero: lo demás debe ver el esquema y la IP del cliente
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -114,6 +143,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHealthChecks("/salud");
 
 app.MapControllerRoute(
     name: "default",

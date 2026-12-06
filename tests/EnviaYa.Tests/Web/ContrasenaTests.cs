@@ -153,6 +153,27 @@ public sealed partial class ContrasenaTests(FabricaWeb fabrica) : IClassFixture<
     }
 
     [Fact]
+    public async Task CuentaDemo_ConBloqueoActivo_NiCambiaDeContrasenaNiRecibeEnlace()
+    {
+        // Como en la demo pública: todos comparten las mismas cuentas.
+        await using var demo = fabrica.WithWebHostBuilder(b => b.UseSetting("DatosDemo:BloquearContrasenas", "true"));
+        var email = await fabrica.CrearEmpleadoAsync(RolesSistema.Operador, "operador@enviaya.example");
+        var cliente = NuevoCliente(demo);
+        await LoginAsync(cliente, email, FabricaWeb.ContrasenaPrueba);
+
+        var cambio = await PostAsync(cliente, "/Cuenta/CambiarContrasena", "/Cuenta/CambiarContrasena",
+            new() { ["Actual"] = FabricaWeb.ContrasenaPrueba, ["Nueva"] = Nueva, ["Confirmacion"] = Nueva });
+        var pedido = await PedirEnlaceAsync(NuevoCliente(demo), email);
+
+        Assert.Equal(HttpStatusCode.OK, cambio.StatusCode);
+        Assert.Contains("cuenta de demostración compartida", await cambio.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Redirect, (await LoginAsync(NuevoCliente(demo), email, FabricaWeb.ContrasenaPrueba)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, pedido.StatusCode); // la misma respuesta de siempre…
+        await Task.Delay(300);
+        Assert.Empty(fabrica.Buzon.Para(email));                   // …pero no sale ningún enlace
+    }
+
+    [Fact]
     public async Task CambiarContrasena_SinSesion_PideLogin()
     {
         var respuesta = await NuevoCliente(fabrica).GetAsync("/Cuenta/CambiarContrasena");

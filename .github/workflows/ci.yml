@@ -27,3 +27,47 @@ jobs:
       # Los tests usan SQLite en memoria: no necesitan SQL Server en el runner.
       - name: Pruebas
         run: dotnet test --no-build --configuration Release --logger "console;verbosity=normal"
+
+  # Prueba de humo del contenedor: imagen real + SQL Server real (las pruebas de arriba usan SQLite).
+  # Comprueba migraciones, datos de demo, login y que la guía PDF se genere dentro de la imagen Linux.
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Levantar app y SQL Server
+        run: |
+          cp .env.example .env
+          docker compose up --build -d
+
+      - name: Esperar a /salud
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/salud | grep -q Healthy; then echo "Lista"; exit 0; fi
+            sleep 3
+          done
+          echo "La app no quedó sana a tiempo"; exit 1
+
+      - name: Login y guía en PDF
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -c cookies.txt http://localhost:8080/Cuenta/Login \
+            | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+          estado=$(curl -sS -o /dev/null -w '%{http_code}' -b cookies.txt -c cookies.txt \
+            --data-urlencode "Email=operador@enviaya.example" \
+            --data-urlencode "Contrasena=Demo#2026" \
+            --data-urlencode "__RequestVerificationToken=$token" \
+            http://localhost:8080/Cuenta/Login)
+          test "$estado" = "302"
+          curl -fsS -b cookies.txt -o guia.pdf http://localhost:8080/Envios/Guia/1
+          head -c 4 guia.pdf | grep -q '%PDF'
+          echo "Guía generada: $(stat -c %s guia.pdf) bytes"
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Apagar
+        if: always()
+        run: docker compose down -v

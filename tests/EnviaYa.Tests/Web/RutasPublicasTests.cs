@@ -12,6 +12,15 @@ public sealed class RutasPublicasTests(FabricaWeb fabrica) : IClassFixture<Fabri
     private readonly HttpClient cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     [Fact]
+    public async Task Salud_ConLaBaseDisponible_RespondeHealthy()
+    {
+        var respuesta = await cliente.GetAsync("/salud");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("Healthy", await respuesta.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Landing_MuestraLasTarifasDeLaBase()
     {
         var html = await cliente.GetStringAsync("/");

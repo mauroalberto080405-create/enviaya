@@ -1,0 +1,13 @@
+# Lo que no entra al contexto de "docker build": compilaciones locales, pruebas, git y secretos.
+**/bin/
+**/obj/
+**/App_Data/
+tests/
+.git/
+.github/
+.vs/
+.vscode/
+docs/
+*.md
+.env
+**/*.user

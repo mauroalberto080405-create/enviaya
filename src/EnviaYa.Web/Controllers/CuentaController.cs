@@ -3,6 +3,7 @@ using EnviaYa.Core.Comun;
 using EnviaYa.Core.Entidades;
 using EnviaYa.Core.Servicios;
 using EnviaYa.Infrastructure.Correo;
+using EnviaYa.Infrastructure.Datos;
 using EnviaYa.Web.Configuracion;
 using EnviaYa.Web.Presentacion;
 using EnviaYa.Web.Seguridad;
@@ -26,6 +27,7 @@ public class CuentaController(
     IColaCorreos correos,
     IOptions<DataProtectionTokenProviderOptions> opcionesToken,
     IEnlacesPublicos enlaces,
+    IConfiguration configuracion,
     TimeProvider reloj,
     ILogger<CuentaController> logger) : Controller
 {
@@ -107,7 +109,7 @@ public class CuentaController(
         }
 
         var usuario = await usuarios.FindByEmailAsync(modelo.Email.Trim());
-        if (usuario is { Activo: true, Email: not null })
+        if (usuario is { Activo: true, Email: not null } && !EsCuentaDemoProtegida(usuario))
         {
             // El token de Identity va firmado con Data Protection e incluye el "security stamp" del
             // usuario: al cambiar la contraseña el stamp cambia y el enlace deja de servir (un solo uso).
@@ -206,6 +208,11 @@ public class CuentaController(
         {
             return Challenge();
         }
+        if (EsCuentaDemoProtegida(usuario))
+        {
+            ModelState.AddModelError(string.Empty, MensajeCuentaDemo);
+            return View(modelo);
+        }
 
         var resultado = await usuarios.ChangePasswordAsync(usuario, modelo.Actual, modelo.Nueva);
         if (!resultado.Succeeded)
@@ -228,6 +235,17 @@ public class CuentaController(
     [HttpGet]
     [AllowAnonymous]
     public IActionResult AccesoDenegado() => RedirectToAction("Estado", "Home", new { codigo = StatusCodes.Status403Forbidden });
+
+    public const string MensajeCuentaDemo =
+        "Esta es una cuenta de demostración compartida: su contraseña no se puede cambiar.";
+
+    /// <summary>
+    /// En la demo pública todos usan las mismas cuentas: si una se pudiera cambiar de contraseña,
+    /// el primer visitante dejaría fuera a los demás. Se activa con "DatosDemo:BloquearContrasenas".
+    /// </summary>
+    private bool EsCuentaDemoProtegida(Usuario usuario) =>
+        configuracion.GetValue<bool>("DatosDemo:BloquearContrasenas")
+        && InicializadorDatos.EmpleadosDemo.Any(e => string.Equals(e.Email, usuario.Email, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Decodifica el enlace del correo; (null, null) si está incompleto, alterado o la cuenta no puede usarlo.</summary>
     private async Task<(Usuario? Usuario, string? Token)> LeerEnlaceAsync(string? id, string? token)

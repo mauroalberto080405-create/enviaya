@@ -1,0 +1,40 @@
+# EnvíaYa + SQL Server en contenedores, sin instalar SQL Server ni el SDK de .NET.
+#   1. cp .env.example .env   (y cambia las contraseñas)
+#   2. docker compose up --build
+#   3. http://localhost:8080   ·   estado: http://localhost:8080/salud
+# Los secretos salen del archivo .env, que está en .gitignore.
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Define SQL_SA_PASSWORD en .env}
+    volumes:
+      - datos-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build: .
+    depends_on:
+      sql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__EnviaYa: "Server=sql;Database=EnviaYa;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      App__UrlPublica: ${URL_PUBLICA:-http://localhost:8080}
+      # Datos ficticios para probar; las cuentas de demo no pueden cambiar su contraseña.
+      DatosDemo__Habilitar: "true"
+      DatosDemo__Contrasena: ${DEMO_CONTRASENA:?Define DEMO_CONTRASENA en .env}
+      DatosDemo__BloquearContrasenas: "true"
+
+volumes:
+  datos-sql:
