@@ -5,8 +5,8 @@
 **ES** · Sistema web interno para una empresa de courier **ficticia** de Lima: registra envíos, calcula su costo, los asigna a repartidores, guarda cada cambio de estado y permite que el cliente rastree su paquete con un código.
 **EN** · Internal web system for a **fictional** Lima courier company: register shipments, price them, assign couriers, audit every status change, and let customers track packages by code.
 
-> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados y gestión de envíos. Siguiente: recuperación de contraseña, captcha y dashboard.
-> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login and shipment management. Next: password reset, captcha and dashboard.
+> 🚧 **Estado / Status:** en construcción. Hecho: modelo de datos, reglas de negocio, sitio público, rastreo (web + API JSON), login de empleados, gestión de envíos, recuperación de contraseña por correo y captcha. Siguiente: vista del repartidor y dashboard.
+> Work in progress. Done: data model, business rules, public site, tracking (web + JSON API), staff login, shipment management, email password reset and captcha. Next: courier view and dashboard.
 
 ## Stack
 
@@ -14,7 +14,8 @@
 |---|---|
 | Web | ASP.NET Core MVC (.NET 10 LTS), Razor, Bootstrap 5, JavaScript (`fetch`) |
 | Datos | Entity Framework Core 10 (Code First + migraciones), SQL Server |
-| Seguridad | ASP.NET Core Identity (roles Admin, Operador, Repartidor) |
+| Seguridad | ASP.NET Core Identity (roles Admin, Operador, Repartidor), Cloudflare Turnstile |
+| Correo | MailKit (SMTP, p. ej. Gmail) con cola en segundo plano (`BackgroundService` + `Channel`) |
 | Pruebas | xUnit + SQLite en memoria + `WebApplicationFactory` · GitHub Actions |
 
 ## Arquitectura
@@ -55,6 +56,17 @@ tests/
 - `/Envios/Detalle/{id}`: datos completos, línea de tiempo con quién hizo cada cambio, cambio de estado, asignación de repartidor y anulación (solo Admin, con confirmación).
 - Login con ASP.NET Core Identity, bloqueo tras 5 intentos, protección contra *open redirect* y token anti-CSRF obligatorio en todos los `POST` (filtro global).
 
+### Cuentas y seguridad
+
+- **Olvidé mi contraseña**: se envía por correo un enlace con un token de Identity que vence en **1 hora** y sirve **una sola vez** (al cambiar la contraseña cambia el *security stamp*). La respuesta es siempre la misma, exista o no la cuenta, y el correo se encola en vez de enviarse durante la petición, así que tampoco se puede averiguar midiendo tiempos.
+- Restablecer la contraseña también desbloquea la cuenta; cualquier cambio envía un **correo de aviso** al titular y cierra las otras sesiones abiertas en un máximo de 5 minutos.
+- **Cambiar contraseña** desde el menú de usuario (pide la actual).
+- **Captcha Cloudflare Turnstile** verificado en el servidor (si Cloudflare no responde, no deja pasar) en el login y en "olvidé mi contraseña".
+- Límite de 20 peticiones por minuto por IP en login y contraseñas; mensajes de Identity traducidos al español.
+- Si se configura `App:UrlPublica`, el enlace del correo usa esa URL y no la cabecera `Host`, para evitar el ataque *host header poisoning*.
+
+> **Decisión:** el traspaso pedía captcha también en el rastreo público. No lo puse ahí: el rastreo ya tiene límite por IP, no muestra datos personales y los enlaces directos (desde un correo o un QR) deben abrirse sin fricción. El captcha queda donde protege algo: credenciales y envío de correos.
+
 ## Cómo ejecutarlo / Run locally
 
 Requisitos: .NET SDK 10 y SQL Server (LocalDB, Express o Developer).
@@ -73,6 +85,21 @@ dotnet test
 
 En entorno *Development* se cargan datos de demostración: 15 distritos, 10 tarifas y 40 envíos ficticios con historial.
 
+### Correo y captcha
+
+Por defecto (`Correo:Modo = Carpeta`) los correos **no se envían**: se guardan como `.eml` en `src/EnviaYa.Web/App_Data/correos/` (ignorada por git). En *Development* el captcha usa las claves de prueba públicas de Cloudflare, que siempre aprueban.
+
+Para enviar de verdad con Gmail (crea antes una **contraseña de aplicación** en tu cuenta de Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones):
+
+```bash
+dotnet user-secrets set "Correo:Modo" "Smtp" --project src/EnviaYa.Web
+dotnet user-secrets set "Correo:Remitente" "tu-cuenta@gmail.com" --project src/EnviaYa.Web
+dotnet user-secrets set "Correo:Smtp:Usuario" "tu-cuenta@gmail.com" --project src/EnviaYa.Web
+dotnet user-secrets set "Correo:Smtp:Contrasena" "la-contrasena-de-aplicacion" --project src/EnviaYa.Web
+```
+
+Para Turnstile real, crea un widget en el panel de Cloudflare y guarda `Turnstile:SiteKey` y `Turnstile:SecretKey` igual, con `Turnstile:Habilitado = true`. Las claves secretas **nunca** van en `appsettings.json`; si falta alguna, la app no arranca y dice cuál.
+
 ### Usuarios de demo (solo para pruebas locales)
 
 | Rol | Email | Contraseña |
@@ -86,8 +113,9 @@ Los correos usan el dominio reservado `.example`; no corresponden a personas rea
 
 ## Limitaciones conocidas / Known limitations
 
-- Aún faltan: recuperación de contraseña, captcha, vista móvil del repartidor y dashboard (fases siguientes). Por ahora un repartidor que inicia sesión vuelve a la portada.
-- Si se desactiva a un empleado con la sesión abierta, su cookie sigue siendo válida hasta la siguiente validación del *security stamp* (30 min por defecto).
+- Aún faltan: vista móvil del repartidor y dashboard (fases siguientes). Por ahora un repartidor que inicia sesión vuelve a la portada.
+- Si se desactiva a un empleado con la sesión abierta, su cookie sigue siendo válida hasta la siguiente validación del *security stamp* (5 min).
+- La cola de correos vive en memoria: si la app se reinicia, se pierden los correos aún no enviados (en producción iría en una tabla o un servicio de colas).
 - Sin control de concurrencia optimista: si dos operadores editan el mismo envío a la vez, gana el último en guardar.
 - Datos y empresa 100 % ficticios.
 

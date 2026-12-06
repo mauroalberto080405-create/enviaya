@@ -1,0 +1,54 @@
+@model CambiarContrasenaViewModel
+@{
+    ViewData["Title"] = "Cambiar contraseña";
+}
+<div class="container py-5" style="max-width: 460px">
+    <div class="text-center mb-4">
+        <span class="icono-redondo mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+        <h1 class="h3 mb-1">Cambiar contraseña</h1>
+        <p class="texto-suave mb-0">@ReglasContrasena.Ayuda</p>
+    </div>
+
+    <div class="tarjeta p-4 p-sm-5">
+        <form asp-action="CambiarContrasena" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Actual" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Actual" class="form-control" autocomplete="current-password" autofocus />
+                    <button type="button" class="btn btn-outline-secondary" data-mostrar-clave="Actual" aria-label="Mostrar contraseña">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Actual" class="invalid-feedback d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Nueva" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Nueva" class="form-control" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline-secondary" data-mostrar-clave="Nueva" aria-label="Mostrar contraseña">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Nueva" class="invalid-feedback d-block"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Confirmacion" class="form-label"></label>
+                <input asp-for="Confirmacion" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Confirmacion" class="invalid-feedback d-block"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary flex-grow-1">Guardar contraseña</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

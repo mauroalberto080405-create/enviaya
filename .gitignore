@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Correos guardados en modo "Carpeta" (desarrollo)
+**/App_Data/

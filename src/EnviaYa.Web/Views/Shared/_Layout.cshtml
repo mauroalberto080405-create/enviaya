@@ -1,4 +1,4 @@
-﻿@{
+@{
     var esGestor = User.IsInRole(RolesSistema.Admin) || User.IsInRole(RolesSistema.Operador);
 }
 <!DOCTYPE html>
@@ -51,6 +51,7 @@
                                 {
                                     <li><a class="dropdown-item" asp-controller="Envios" asp-action="Index"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Envíos</a></li>
                                 }
+                                <li><a class="dropdown-item" asp-controller="Cuenta" asp-action="CambiarContrasena"><i class="bi bi-key me-2" aria-hidden="true"></i>Cambiar contraseña</a></li>
                                 <li><hr class="dropdown-divider" /></li>
                                 <li>
                                     <form asp-controller="Cuenta" asp-action="Salir" method="post">

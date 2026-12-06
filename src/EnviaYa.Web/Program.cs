@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 var cadenaConexion = builder.Configuration.GetConnectionString("EnviaYa")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'ConnectionStrings:EnviaYa'.");
 builder.Services.AddInfraestructura(cadenaConexion);
+builder.Services.AddCorreo(builder.Configuration);
+builder.Services.AddCaptcha(builder.Configuration);
 
 builder.Services
     .AddIdentity<Usuario, IdentityRole>(o =>
@@ -31,7 +33,13 @@ builder.Services
     })
     .AddEntityFrameworkStores<EnviaYaDbContext>()
     .AddDefaultTokenProviders()
+    .AddErrorDescriber<DescriptorErroresEs>()
     .AddClaimsPrincipalFactory<FabricaClaimsUsuario>();
+
+// Enlace de "olvidé mi contraseña": vence en 1 hora.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
+// Cada 5 min se revisa el security stamp: tras cambiar la contraseña, las otras sesiones se cierran.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
 
 builder.Services.ConfigureApplicationCookie(o =>
 {

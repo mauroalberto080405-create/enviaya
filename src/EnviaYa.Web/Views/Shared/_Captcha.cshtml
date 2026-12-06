@@ -1,0 +1,10 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<OpcionesTurnstile> Turnstile
+@* Widget "no soy un robot". Lo dibuja site.js; el servidor lo verifica con [ValidarCaptcha]. *@
+@if (Turnstile.Value.Habilitado)
+{
+    <div class="mb-3 captcha" data-turnstile data-sitekey="@Turnstile.Value.SiteKey"></div>
+    <noscript>
+        <p class="small text-danger">Activa JavaScript para confirmar que no eres un robot.</p>
+    </noscript>
+}

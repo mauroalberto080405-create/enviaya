@@ -36,8 +36,15 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(new RelojFijo(BaseDatosPrueba.Ahora));
+
+            // Los correos se capturan en memoria en vez de escribirse en disco o enviarse.
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Buzon);
         });
     }
+
+    /// <summary>Correos que la app "envió" durante las pruebas.</summary>
+    public BuzonPrueba Buzon { get; } = new();
 
     /// <summary>Registra un envío real con el servicio de la app y devuelve su código.</summary>
     public async Task<string> CrearEnvioAsync()
@@ -88,5 +95,31 @@ public sealed class FabricaWeb : WebApplicationFactory<Program>
         {
             conexion.Dispose();
         }
+    }
+}
+
+/// <summary>Doble de <see cref="IEmailSender"/>: guarda los correos para que la prueba los lea.</summary>
+public sealed class BuzonPrueba : IEmailSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<MensajeCorreo> recibidos = new();
+
+    public Task EnviarAsync(MensajeCorreo mensaje, CancellationToken ct = default)
+    {
+        recibidos.Enqueue(mensaje);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyList<MensajeCorreo> Para(string email) => recibidos.Where(m => m.Para == email).ToList();
+
+    /// <summary>Espera (máx. 5 s) a que el trabajador en segundo plano entregue un correo con ese asunto.</summary>
+    public async Task<MensajeCorreo> EsperarAsync(string email, string asunto)
+    {
+        for (var i = 0; i < 250; i++)
+        {
+            var m = Para(email).FirstOrDefault(c => c.Asunto.Contains(asunto, StringComparison.Ordinal));
+            if (m is not null) return m;
+            await Task.Delay(20);
+        }
+        throw new TimeoutException($"No llegó el correo \"{asunto}\" a {email}.");
     }
 }

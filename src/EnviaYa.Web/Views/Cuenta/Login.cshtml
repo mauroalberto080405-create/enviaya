@@ -33,10 +33,15 @@
                 <span asp-validation-for="Contrasena" class="invalid-feedback d-block"></span>
             </div>
 
-            <div class="form-check mb-4">
-                <input asp-for="Recordarme" class="form-check-input" />
-                <label asp-for="Recordarme" class="form-check-label"></label>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="form-check mb-0">
+                    <input asp-for="Recordarme" class="form-check-input" />
+                    <label asp-for="Recordarme" class="form-check-label"></label>
+                </div>
+                <a asp-action="OlvideContrasena" class="small text-decoration-none">¿Olvidaste tu contraseña?</a>
             </div>
+
+            <partial name="_Captcha" />
 
             <button type="submit" class="btn btn-primary w-100 btn-lg">
                 <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Ingresar

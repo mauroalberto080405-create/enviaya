@@ -1,4 +1,4 @@
-﻿// Comportamiento común a todas las páginas.
+// Comportamiento común a todas las páginas.
 (() => {
     'use strict';
 
@@ -42,6 +42,22 @@
             btn.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
         });
     });
+
+    // ---- Captcha Turnstile (data-turnstile + data-sitekey, ver _Captcha.cshtml) ----
+    // El script de Cloudflare se carga solo en las páginas que lo usan, y el widget se dibuja
+    // "explícitamente" para elegir el tema (claro/oscuro) del sitio y el idioma español.
+    const cajasCaptcha = document.querySelectorAll('[data-turnstile]');
+    if (cajasCaptcha.length) {
+        window.eyTurnstileListo = () => cajasCaptcha.forEach((caja) => window.turnstile.render(caja, {
+            sitekey: caja.dataset.sitekey,
+            theme: raiz.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light',
+            language: 'es'
+        }));
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=eyTurnstileListo';
+        script.async = true;
+        document.head.appendChild(script);
+    }
 
     // ---- Botones "copiar" (data-copiar="texto") ----
     document.querySelectorAll('[data-copiar]').forEach((btn) => {
