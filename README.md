@@ -29,7 +29,7 @@ Todas las capturas usan los datos ficticios de la demo. / All screenshots show f
 | Correo | MailKit (SMTP, p. ej. Gmail) con cola en segundo plano (`BackgroundService` + `Channel`) |
 | Documentos | QuestPDF (guía en PDF, licencia Community) y QRCoder (QR en SVG) |
 | Pruebas | xUnit + SQLite en memoria + `WebApplicationFactory` · GitHub Actions |
-| Despliegue | Docker (imagen multi-etapa, usuario sin privilegios) + Docker Compose con SQL Server · health check en `/salud` |
+| Despliegue | Docker (imagen multi-etapa, usuario sin privilegios) + Docker Compose con SQL Server · GitHub Actions → MonsterASP.NET con Web Deploy · health check en `/salud` |
 
 ## Arquitectura
 
@@ -170,16 +170,16 @@ La app necesita un hosting con .NET 10 (o Docker) y una base SQL Server. Al arra
 | `Turnstile__Habilitado`, `Turnstile__SiteKey`, `Turnstile__SecretKey` | Captcha real de Cloudflare |
 | `Correo__Modo`, `Correo__Remitente`, `Correo__Smtp__Usuario`, `Correo__Smtp__Contrasena` | Envío real de correos |
 
-### MonsterASP.NET (gratis, IIS + SQL Server)
+### MonsterASP.NET (gratis, IIS + SQL Server), desplegado desde GitHub
 
-1. En el panel de MonsterASP crea el **sitio** (subdominio `*.runasp.net`) y una **base SQL Server**; copia la cadena de conexión que te muestra.
-2. Publica solo para Windows x64 (52 MB en vez de 186 MB, porque QuestPDF trae librerías nativas para cada sistema):
-   ```bash
-   dotnet publish src/EnviaYa.Web -c Release -r win-x64 --self-contained false -o publicar
-   ```
-3. Copia [`docs/monsterasp/appsettings.Production.ejemplo.json`](docs/monsterasp/appsettings.Production.ejemplo.json) como `publicar/appsettings.Production.json` y rellénalo. Ese archivo está en `.gitignore`: los secretos solo viven en el servidor.
-4. Sube el contenido de `publicar/` con el perfil de **Web Deploy** que se descarga del panel (Visual Studio → Publicar → Importar perfil) o por **FTP**. Al actualizar por FTP, sube primero un `app_offline.htm` para que IIS suelte los `.dll`, y bórralo al terminar.
-5. Abre `https://tu-sitio.runasp.net/salud`: debe decir `Healthy`. La primera vez la app crea las tablas y carga la demo.
+El workflow [`desplegar.yml`](.github/workflows/desplegar.yml) publica en MonsterASP **cada `push` a `main` que pasa el CI**:
+
+1. compila para Windows x64 (52 MB en vez de 186 MB, porque QuestPDF trae librerías nativas para cada sistema);
+2. arma `appsettings.Production.json` con los **secretos de GitHub** (nunca se guarda en el repositorio);
+3. sube la app con **Web Deploy**, con una página de mantenimiento mientras copia los archivos;
+4. comprueba que `/salud` responda `Healthy`; si no, el despliegue queda en rojo.
+
+Mientras no se configuren la cuenta y los secretos, el workflow no hace nada. Paso a paso, y cómo hacerlo a mano sin GitHub: [docs/monsterasp/README.md](docs/monsterasp/README.md).
 
 IIS entrega el esquema y la IP reales a la app, así que aquí **no** hace falta `App:DetrasDeProxy`. Sin `Correo:Modo = Smtp` los correos se guardan como archivos en `App_Data` en lugar de enviarse.
 

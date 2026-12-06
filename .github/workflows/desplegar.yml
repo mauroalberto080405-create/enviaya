@@ -1,0 +1,151 @@
+# Publica EnvíaYa en MonsterASP.NET (IIS + SQL Server) con Web Deploy.
+#
+# Solo despliega una versión que ya pasó el CI en main, o cuando lo lanzas a mano desde la pestaña Actions.
+# No hace nada hasta que crees la variable DESPLEGAR_MONSTERASP = true (ver docs/monsterasp/README.md).
+#
+# Secretos (Settings → Secrets and variables → Actions → Secrets):
+#   MONSTERASP_SITIO       siteXXXX                            (panel → Deploy → WebDeploy: "Site")
+#   MONSTERASP_SERVIDOR    https://siteXXXX.siteasp.net:8172   ("Server")
+#   MONSTERASP_USUARIO     siteXXXX                            ("Login")
+#   MONSTERASP_CONTRASENA  contraseña de Web Deploy            ("Password")
+#   BD_CADENA_CONEXION     cadena de conexión de la base SQL Server del panel
+#   DEMO_CONTRASENA        contraseña de las cuentas demo del sitio público
+#   TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY   (opcionales: captcha real de Cloudflare)
+# Variables (pestaña Variables):
+#   DESPLEGAR_MONSTERASP   true
+#   URL_PUBLICA            https://tu-sitio.runasp.net
+
+name: Desplegar a MonsterASP
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues a la vez; si llega uno nuevo, el pendiente espera (no se cancela a medias).
+concurrency:
+  group: desplegar-monsterasp
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: >-
+      vars.DESPLEGAR_MONSTERASP == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: windows-latest
+    environment:
+      name: produccion
+      url: ${{ vars.URL_PUBLICA }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Exactamente el commit que pasó el CI, no lo que haya en main en este momento.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Comprobar la configuración
+        shell: pwsh
+        env:
+          MONSTERASP_SITIO: ${{ secrets.MONSTERASP_SITIO }}
+          MONSTERASP_SERVIDOR: ${{ secrets.MONSTERASP_SERVIDOR }}
+          MONSTERASP_USUARIO: ${{ secrets.MONSTERASP_USUARIO }}
+          MONSTERASP_CONTRASENA: ${{ secrets.MONSTERASP_CONTRASENA }}
+          BD_CADENA_CONEXION: ${{ secrets.BD_CADENA_CONEXION }}
+          DEMO_CONTRASENA: ${{ secrets.DEMO_CONTRASENA }}
+          URL_PUBLICA: ${{ vars.URL_PUBLICA }}
+        run: |
+          $faltan = 'MONSTERASP_SITIO','MONSTERASP_SERVIDOR','MONSTERASP_USUARIO','MONSTERASP_CONTRASENA',
+                    'BD_CADENA_CONEXION','DEMO_CONTRASENA','URL_PUBLICA' |
+                    Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+          if ($faltan) { Write-Error "Faltan secretos o variables: $($faltan -join ', ')"; exit 1 }
+          if ($env:URL_PUBLICA -notmatch '^https://') { Write-Error 'URL_PUBLICA debe empezar con https://'; exit 1 }
+          if ($env:MONSTERASP_CONTRASENA -match ',') {
+            Write-Error 'La contraseña de Web Deploy tiene una coma, que msdeploy no acepta: genera otra en el panel.'; exit 1
+          }
+
+      - name: Publicar (win-x64)
+        run: dotnet publish src/EnviaYa.Web -c Release -r win-x64 --self-contained false -o publicar
+
+      # La configuración de producción se arma aquí con los secretos y solo viaja al servidor:
+      # no queda en el repositorio ni en los registros del workflow.
+      - name: Generar appsettings.Production.json
+        shell: pwsh
+        env:
+          BD_CADENA_CONEXION: ${{ secrets.BD_CADENA_CONEXION }}
+          DEMO_CONTRASENA: ${{ secrets.DEMO_CONTRASENA }}
+          URL_PUBLICA: ${{ vars.URL_PUBLICA }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          $cadena = $env:BD_CADENA_CONEXION.Trim().TrimEnd(';')
+          if ($cadena -notmatch 'MultipleActiveResultSets') { $cadena += ';MultipleActiveResultSets=True' }
+          if ($cadena -notmatch 'TrustServerCertificate')   { $cadena += ';TrustServerCertificate=True' }
+
+          $turnstile = @{ Habilitado = $false }
+          if ($env:TURNSTILE_SITE_KEY -and $env:TURNSTILE_SECRET_KEY) {
+            $turnstile = @{ Habilitado = $true; SiteKey = $env:TURNSTILE_SITE_KEY; SecretKey = $env:TURNSTILE_SECRET_KEY }
+          }
+
+          @{
+            ConnectionStrings = @{ EnviaYa = $cadena }
+            App               = @{ UrlPublica = $env:URL_PUBLICA.TrimEnd('/') }
+            DatosDemo         = @{ Habilitar = $true; Contrasena = $env:DEMO_CONTRASENA; BloquearContrasenas = $true }
+            Turnstile         = $turnstile
+          } | ConvertTo-Json -Depth 5 | Set-Content publicar/appsettings.Production.json -Encoding utf8
+          Write-Host "Configuración generada (captcha real: $($turnstile.Habilitado))."
+
+      # msdeploy viene instalado en los runners de Windows. Las credenciales llegan por variables de entorno,
+      # no se escriben dentro del script, así que una contraseña con ; $ o comillas no rompe el comando.
+      # AppOffline: IIS muestra una página de mantenimiento mientras se copian los .dll y luego vuelve a arrancar.
+      # DoNotDeleteRule: no borra lo que ya está en el servidor (p. ej. App_Data con los correos guardados).
+      - name: Desplegar con Web Deploy
+        shell: pwsh
+        env:
+          MONSTERASP_SITIO: ${{ secrets.MONSTERASP_SITIO }}
+          MONSTERASP_SERVIDOR: ${{ secrets.MONSTERASP_SERVIDOR }}
+          MONSTERASP_USUARIO: ${{ secrets.MONSTERASP_USUARIO }}
+          MONSTERASP_CONTRASENA: ${{ secrets.MONSTERASP_CONTRASENA }}
+        run: |
+          $msdeploy = 'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          if (-not (Test-Path $msdeploy)) { Write-Error 'No se encontró msdeploy.exe en el runner'; exit 1 }
+
+          # Acepta el servidor con o sin https://, puerto o /msdeploy.axd (causa típica de errores 404).
+          $servidor = $env:MONSTERASP_SERVIDOR.Trim() -replace '^https?://', '' -replace '/.*$', '' -replace ':\d+$', ''
+          $sitio = $env:MONSTERASP_SITIO.Trim()
+          $destino = "https://${servidor}:8172/msdeploy.axd?site=$sitio"
+          $origen = (Resolve-Path publicar).Path
+          Write-Host "Desplegando en $destino"
+
+          & $msdeploy -verb:sync -allowUntrusted `
+            "-source:contentPath=$origen" `
+            "-dest:contentPath=$sitio,computerName=$destino,userName=$($env:MONSTERASP_USUARIO.Trim()),password=$env:MONSTERASP_CONTRASENA,authType=Basic,includeAcls=False" `
+            -enableRule:AppOffline -enableRule:DoNotDeleteRule `
+            -disableLink:AppPoolExtension -disableLink:ContentExtension -disableLink:CertificateExtension
+          if ($LASTEXITCODE -ne 0) { Write-Error "msdeploy terminó con código $LASTEXITCODE"; exit 1 }
+
+      # El primer arranque crea las tablas y carga la demo: puede tardar un poco.
+      - name: Verificar /salud
+        shell: pwsh
+        env:
+          URL_PUBLICA: ${{ vars.URL_PUBLICA }}
+        run: |
+          $url = "$($env:URL_PUBLICA.TrimEnd('/'))/salud"
+          for ($i = 1; $i -le 18; $i++) {
+            try {
+              $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 20
+              if ($r.Content -match 'Healthy') { Write-Host "Sitio en línea: $url"; exit 0 }
+              Write-Host "Intento ${i}: $($r.Content)"
+            } catch { Write-Host "Intento ${i}: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 10
+          }
+          Write-Error "El sitio no respondió Healthy en $url"
+          exit 1
