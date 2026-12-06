@@ -83,18 +83,28 @@ jobs:
       - name: Publicar (win-x86)
         run: dotnet publish src/EnviaYa.Web -c Release -r win-x86 --self-contained false -o publicar
 
-      # Opcional, solo al lanzarlo a mano: ASP.NET Core escribe la salida de arranque en logs/stdout_*.log
-      # (visible en el administrador de archivos del panel). El siguiente despliegue normal lo vuelve a apagar.
-      - name: Activar registro de arranque
+      # Opcional, solo al lanzarlo a mano, para diagnosticar un error 500.30 (la app no arranca):
+      # - stdoutLogEnabled: ASP.NET Core escribe la salida de arranque en logs/stdout_*.log;
+      # - ASPNETCORE_DETAILEDERRORS: la página 500.30 de IIS muestra la excepción de arranque.
+      # Expone detalles internos: el siguiente despliegue normal lo vuelve a apagar.
+      - name: Activar diagnóstico de arranque
         if: ${{ inputs.registro_arranque }}
         shell: pwsh
         run: |
-          $ruta = 'publicar/web.config'
-          (Get-Content $ruta -Raw) -replace 'stdoutLogEnabled="false"', 'stdoutLogEnabled="true"' | Set-Content $ruta -Encoding utf8
-          if (-not (Select-String -Path $ruta -Pattern 'stdoutLogEnabled="true"' -Quiet)) { Write-Error 'No se pudo activar stdoutLogEnabled'; exit 1 }
+          $ruta = Resolve-Path publicar/web.config
+          [xml]$config = Get-Content $ruta -Raw
+          $modulo = $config.SelectSingleNode('//aspNetCore')
+          $modulo.SetAttribute('stdoutLogEnabled', 'true')
+          $variables = $config.CreateElement('environmentVariables')
+          $variable = $config.CreateElement('environmentVariable')
+          $variable.SetAttribute('name', 'ASPNETCORE_DETAILEDERRORS')
+          $variable.SetAttribute('value', 'true')
+          [void]$variables.AppendChild($variable)
+          [void]$modulo.AppendChild($variables)
+          $config.Save($ruta)
           New-Item -ItemType Directory -Force publicar/logs | Out-Null
           Set-Content publicar/logs/LEEME.txt 'Registros de arranque de ASP.NET Core (stdout_*.log).' -Encoding utf8
-          Write-Host 'Registro de arranque activado: revisa la carpeta logs del sitio.'
+          Get-Content $ruta
 
       # La configuración de producción se arma aquí con los secretos y solo viaja al servidor:
       # no queda en el repositorio ni en los registros del workflow.
